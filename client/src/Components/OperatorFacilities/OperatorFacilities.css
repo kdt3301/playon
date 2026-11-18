@@ -1,0 +1,8 @@
+.facility-block-form fieldset { display: flex; flex-wrap: wrap; align-items: end; gap: 14px; border: 1px solid #dce7d2; padding: 14px; border-radius: 10px; min-width: 0; }
+.facility-block-form label { display: grid; gap: 6px; min-width: 0; font-size: 13px; }
+.facility-block-form input { max-width: 100%; min-width: 0; }
+.facility-block-list { list-style: none; padding: 0; }
+.facility-block-list li { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; margin-block: 12px; }
+@media(max-width:650px) { .facility-block-form fieldset { display: grid; grid-template-columns: minmax(0,1fr); } }
+
+.facility-management-empty { display: grid; place-items: center; background: #eff5e8; color: #6d805f; font-size: 11px; text-align: center; }

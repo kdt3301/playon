@@ -1,0 +1,30 @@
+# 로컬 개발용 MySQL (AWS RDS 연결 전까지 사용)
+# 처음 실행할 때만 db/schema.sql 이 자동 적용됩니다. 스키마를 다시 적용하려면: npm run db:reset
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: playon-mysql
+    restart: unless-stopped
+    ports:
+      - "${DB_PORT:-3307}:3306"
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?server/.env에 DB_ROOT_PASSWORD를 설정하세요}
+      MYSQL_DATABASE: ${DB_NAME:-playon}
+      MYSQL_USER: ${DB_USER:?server/.env에 DB_USER를 설정하세요}
+      MYSQL_PASSWORD: ${DB_PASSWORD:?server/.env에 DB_PASSWORD를 설정하세요}
+      TZ: UTC
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_0900_ai_ci
+      - --default-time-zone=+00:00
+    volumes:
+      - playon-mysql-data:/var/lib/mysql
+      - ./db/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p$$MYSQL_ROOT_PASSWORD --silent"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+
+volumes:
+  playon-mysql-data:

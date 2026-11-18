@@ -1,0 +1,91 @@
+﻿.portal-shell { display: flex; flex-direction: column; min-height: 100vh; min-height: 100dvh; background: #fbfcfb; color: #062d23; color-scheme: light; }
+.portal-shell a { color: inherit; text-decoration: none; }
+.portal-shell > .portal-header,.portal-shell > .portal-footer { flex-shrink: 0; }
+.portal-main { flex: 1; min-width: 0; width: 100%; }
+.portal-shell a:focus-visible { outline: 3px solid #9dcd00; outline-offset: 4px; border-radius: 4px; }
+.portal-shell .portal-header { position: static; display: flex; align-items: center; justify-content: space-between; gap: 24px; height: 88px; padding: 0 3.5%; background: #002b20; color: #fff; }
+.portal-header .playon-logo { width: 210px; height: 54px; margin: 0; flex-shrink: 0; }
+.portal-shell .portal-header { position: sticky; top: 0; left: auto; z-index: 50; }
+.portal-header nav { display: flex; align-items: stretch; justify-content: center; gap: 36px; height: 100%; }
+.portal-header nav a { display: flex; align-items: center; white-space: nowrap; font-size: 16px; font-weight: 700; border-bottom: 3px solid transparent; }
+.portal-header nav a.active { color: #c5f019; border-bottom-color: #c5f019; }
+.portal-account { display: flex; align-items: center; gap: 23px; font-size: 14px; font-weight: 600; }
+.portal-account a { display: flex; align-items: center; gap: 8px; }
+.portal-account svg { width: 25px; height: 25px; }
+.portal-content { max-width: 1440px; margin: auto; padding: 32px; }
+.portal-page-heading { display: flex; align-items: center; justify-content: space-between; gap: 20px; margin-bottom: 24px; }
+.portal-page-heading h1 { margin: 0; font-size: 28px; }
+.portal-panel { background: #fff; border: 1px solid #e5e9e5; border-radius: 18px; padding: 24px; box-shadow: 0 3px 8px #062d2308; }
+.query-state { min-height: 190px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 24px 12px; color: #6c7771; font-size: 14px; }
+.query-state-symbol { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: #f1f6e9; color: #6a8b28; font-size: 22px; }
+.query-state p { margin: 15px 0 5px; }
+.query-state small { color: #849079; font-size: 12px; }
+.query-state button, .portal-button { display: inline-block; border: 1px solid #99b290; border-radius: 8px; padding: 9px 16px; color: #183e29; background: #edfacf; font-size: 14px; }
+.query-state button { margin-top: 12px; }
+.portal-button-primary { background: #c4f21b; border-color: #b3df13; font-weight: 700; }
+.portal-table-wrap { overflow-x: auto; }
+.portal-table { width: 100%; border-collapse: collapse; text-align: left; font-size: 14px; }
+.portal-table th { background: #f4f8ef; font-weight: 600; white-space: nowrap; }
+.portal-table th, .portal-table td { padding: 15px 12px; border-bottom: 1px solid #e8ece5; }
+.portal-table a:hover { text-decoration: underline; }
+.portal-table td[colspan] { text-align: center; color: #6c7771; padding-block: 40px; }
+.portal-data-grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 18px; }
+.portal-data-card { border: 1px solid #e5e9e5; border-radius: 14px; padding: 18px; }
+.portal-data-card h2, .portal-data-card h3 { font-size: 18px; margin-top: 0; }
+.portal-data-card p { font-size: 14px; color: #677368; }
+.portal-back { display: inline-block; margin-bottom: 20px; font-size: 14px; }
+.portal-meta { display: flex; flex-wrap: wrap; gap: 18px; color: #677368; font-size: 13px; }
+.portal-body-text { white-space: pre-wrap; line-height: 1.9; margin-top: 28px; }
+
+@media (max-width: 800px) { .portal-content { padding: 24px 18px; } .portal-data-grid { grid-template-columns: 1fr; } .portal-page-heading h1 { font-size: 24px; } }
+/* 메뉴 증가에 따른 가로 넘침만 조정하며 기존 메뉴 순서를 유지합니다. */
+
+/* 헤더는 실제 가용 폭에 맞추고, 768px 이하에서만 펼침 메뉴를 사용합니다. */
+.portal-header .portal-nav { min-width: 0; }
+@media(min-width:1280px) and (max-width:1399px) { .portal-header.has-admin-menu .portal-nav { gap: 24px; } }
+.portal-account { flex-shrink: 0; min-width: 0; }
+.portal-account .member-menu a span { max-width: 100px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.portal-menu-toggle,.portal-mobile-account { display: none; }
+.portal-header .portal-menu-toggle { flex-shrink: 0; width: 44px; height: 44px; padding: 10px; border: 1px solid #567260; border-radius: 8px; background: transparent; color: #fff; }
+.portal-menu-toggle svg { display: block; width: 100%; height: 100%; }
+@media (min-width: 1025px) and (max-width: 1279px) {
+  .portal-shell .portal-header { padding-inline: 20px; gap: 16px; }
+  .portal-header .playon-logo { width: 175px; height: 48px; }
+  .portal-header .portal-nav { gap: 18px; }
+  .portal-header .portal-nav > a { font-size: 14px; }
+  .portal-account { gap: 12px; font-size: 13px; }
+  .portal-account .member-menu { gap: 9px; }
+}
+@media (min-width: 769px) and (max-width: 1024px) {
+  .portal-shell .portal-header { height: 76px; padding-inline: 12px; gap: 10px; }
+  .portal-header .playon-logo { width: 140px; height: 44px; }
+  .portal-header .portal-nav { flex: 1; gap: 10px; }
+  .portal-header .portal-nav > a { font-size: 11.5px; }
+  .portal-account { gap: 8px; font-size: 12px; }
+  .portal-account svg { width: 20px; height: 20px; flex-shrink: 0; }
+  .portal-account a { gap: 0; }
+  .portal-account .member-menu { gap: 6px; }
+  .portal-account .member-menu a span,.portal-account > a span { display: none; }
+  .portal-account .member-menu > button { padding: 5px 6px; font-size: 11px; }
+}
+@media (max-width: 768px) {
+  .portal-shell .portal-header { display: grid; grid-template-columns: minmax(0,1fr) auto auto; gap: 0 10px; height: auto; min-height: 76px; padding: 10px 12px; }
+  .portal-header .playon-logo { grid-column: 1; grid-row: 1; width: 130px; max-width: 100%; height: 44px; }
+  .portal-header .portal-account { grid-column: 2; grid-row: 1; gap: 6px; margin: 0; }
+  .portal-header .portal-account > a,.portal-account > .member-menu > a { min-width: 44px; min-height: 44px; justify-content: center; }
+  .portal-account svg { width: 22px; height: 22px; flex-shrink: 0; }
+  .portal-account > a span,.portal-account .member-menu a span,.portal-account .member-menu > button { display: none; }
+  .portal-account .member-menu { gap: 0; }
+  .portal-account > a[href='#/admin'] { font-size: 11px; }
+  .portal-header .portal-menu-toggle { display: block; grid-column: 3; grid-row: 1; }
+  .portal-header .portal-nav { display: none; grid-column: 1 / -1; grid-row: 2; width: 100%; height: auto; min-width: 0; gap: 0; margin-top: 10px; }
+  .portal-header .portal-nav.is-open { display: flex; flex-direction: column; align-items: stretch; max-height: calc(100svh - 76px); overflow-y: auto; }
+  .portal-header .portal-nav > a { min-width: 0; min-height: 44px; padding: 10px 12px; font-size: 14px; white-space: normal; border-bottom: 1px solid #ffffff1a; overflow-wrap: anywhere; }
+  .portal-header .portal-nav > a.active { background: #ffffff09; border-bottom-color: #c5f019; }
+  .portal-header .portal-mobile-account { display: block; padding: 14px 12px 8px; }
+  .portal-mobile-account .member-menu { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .portal-mobile-account svg { width: 22px; height: 22px; flex-shrink: 0; }
+  .portal-mobile-account a { display: flex; gap: 8px; min-width: 0; align-items: center; font-size: 14px; white-space: normal; border: 0; }
+  .portal-mobile-account button { min-height: 44px; flex-shrink: 0; }
+  .portal-mobile-account a span { overflow-wrap: anywhere; }
+}

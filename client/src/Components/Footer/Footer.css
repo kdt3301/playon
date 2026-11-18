@@ -1,0 +1,18 @@
+﻿.portal-footer { margin-top: 48px; padding: 32px max(24px, 3.5%) 22px; background: #002b20; color: #d8e3dc; border-top: 1px solid #426052; font-size: 13px; line-height: 1.8; color-scheme: light; }
+.footer-content { display: flex; align-items: flex-start; gap: 35px; max-width: 1600px; margin: auto; }
+.footer-brand { flex: 0 0 190px; }
+.footer-brand .playon-logo { width: 190px; height: 48px; margin: 0; }
+.footer-brand > p { margin: 4px 0 0; color: #c4ed19; font-size: 11px; letter-spacing: 3px; text-align: center; }
+.footer-details { flex: 1; }
+.footer-details p, .footer-details address { margin: 0 0 5px; font-style: normal; }
+.footer-details strong { color: #fff; font-weight: 600; }
+.footer-details span { display: inline-block; margin-left: 18px; }
+.footer-details .footer-example { color: #a9bcb0; font-size: 12px; }
+.footer-links { display: flex; flex-wrap: wrap; gap: 9px 18px; justify-content: flex-end; max-width: 280px; }
+.portal-footer .footer-links a { color: #edf4ef; white-space: nowrap; }
+.portal-footer a:hover { color: #c4ed19; }
+.portal-footer a:focus-visible { outline: 2px solid #c4ed19; outline-offset: 4px; }
+.footer-bottom { max-width: 1600px; margin: 22px auto 0; padding-top: 16px; border-top: 1px solid #ffffff1a; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 24px; color: #aebfb4; font-size: 12px; }
+.footer-bottom p { margin: 0; }
+@media (max-width: 1100px) { .footer-content { flex-wrap: wrap; gap: 22px; } .footer-links { max-width: none; width: 100%; justify-content: flex-start; } }
+@media (max-width: 600px) { .portal-footer { margin-top: 32px; padding: 26px 20px 20px; } .footer-content { flex-direction: column; gap: 18px; } .footer-brand { flex-basis: auto; } .footer-details span { display: block; margin-left: 0; } .footer-links { gap: 12px 18px; } .footer-bottom { flex-direction: column; } }

@@ -1,0 +1,6 @@
+﻿.kakao-map { position: relative; min-height: 320px; }
+.kakao-map-canvas { position: absolute; inset: 0; width: 100%; height: 100%; visibility: hidden; }
+.kakao-map-canvas.is-ready { visibility: visible; }
+.kakao-map-feedback { position: relative; z-index: 1; }
+.kakao-map-feedback button { margin-top: 16px; padding: 8px 16px; border: 1px solid #94ab7f; border-radius: 8px; background: #edfacf; color: #24472f; font-size: 13px; }
+@media (max-width: 600px) { .kakao-map { min-height: 260px; } }

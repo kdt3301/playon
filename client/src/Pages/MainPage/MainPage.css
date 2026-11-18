@@ -1,0 +1,70 @@
+.dashboard { padding: 0 17px 26px; max-width: 1800px; margin: auto; }
+.dashboard-banner { position: relative; overflow: hidden; min-height: 348px; border: 1px solid #c8d2c7; border-radius: 26px; background: linear-gradient(90deg, #00271cd9, #00291b33 70%), url('https://images.unsplash.com/photo-1534438327276-14e5300c3a48?auto=format&fit=crop&w=2400&q=85') center 60% / cover; box-shadow: 0 3px 6px #0a35240c; color: white; isolation: isolate; }
+.banner-curve { position: absolute; width: 1000px; height: 750px; border: 1px solid #b9e72a77; border-radius: 50%; background: linear-gradient(140deg, #003126f0 40%, #153d23e0 75%, #7ba51cba); top: -130px; left: -250px; transform: rotate(-34deg); z-index: -1; }
+.banner-copy { margin-left: 6.8%; padding: 31px 0 34px; }
+.banner-eyebrow { margin: 0 0 10px; color: #d2f91e; letter-spacing: 2px; font-size: 15px; font-weight: 800; }
+.banner-copy h1 { font-size: 43px; line-height: 1.3; letter-spacing: -1.8px; font-weight: 800; margin: 0 0 14px; }
+.banner-copy h1 em { color: #c5f01d; font-style: normal; }
+.banner-copy > p:not(.banner-eyebrow) { font-size: 16px; line-height: 1.7; margin: 0 0 20px; }
+.banner-cta { display: inline-flex; align-items: center; justify-content: center; gap: 22px; width: 210px; height: 47px; border-radius: 13px; background: #c9f522; color: #102b13 !important; font-size: 15px; font-weight: 700; }
+.banner-cta span { font-size: 23px; }
+.banner-dots { position: absolute; right: 40px; bottom: 25px; display: flex; gap: 12px; }
+.banner-dots span { display: block; width: 9px; height: 9px; background: #fff; border-radius: 10px; }
+.banner-dots span:first-child { width: 20px; background: #c4ed19; }
+.dashboard-menus { display: grid; grid-template-columns: repeat(7,minmax(0,1fr)); gap: 14px; padding: 18px 34px 30px; }
+.dashboard-menus a { min-height: 138px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 7px; background: #fff; border: 1px solid #e6e8e4; border-radius: 18px; box-shadow: 0 3px 4px #0026190a; text-align: center; }
+.dashboard-menus a { position: relative; isolation: isolate; transition: border-color 200ms ease, box-shadow 200ms ease; }
+.dashboard-menus a::before { content: ''; position: absolute; inset: 0; border-radius: inherit; background: linear-gradient(120deg,#f1ffca,#effccf); opacity: 0; z-index: -1; pointer-events: none; transition: opacity 200ms ease; }
+.dashboard-menus a:focus-visible { border-color: #b1d75d; box-shadow: 0 4px 10px #517b181a; }
+.dashboard-menus a:focus-visible::before { opacity: 1; }
+@media (hover: hover) and (pointer: fine) {
+  .dashboard-menus a:hover { border-color: #b1d75d; box-shadow: 0 4px 10px #517b181a; }
+  .dashboard-menus a:hover::before { opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) { .dashboard-menus a, .dashboard-menus a::before { transition: none; } }
+.dashboard-menus svg { width: 37px; height: 37px; margin-bottom: 4px; }
+.dashboard-menus strong { font-size: 18px; letter-spacing: -.6px; }
+.dashboard-menus span { font-size: 13px; color: #6b706d; letter-spacing: -.5px; }
+.dashboard-panels { display: grid; grid-template-columns: 1.8fr 1.2fr 1fr; gap: 20px; padding-inline: 12px; }
+.dashboard-panel { min-width: 0; min-height: 290px; padding: 17px 20px; border: 1px solid #e5e9e5; border-radius: 20px; background: #fff; box-shadow: 0 4px 5px #062d2309; }
+.dashboard-panel-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 15px; }
+.dashboard-panel-heading h2 { display: flex; align-items: center; gap: 7px; margin: 0; font-size: 21px; color: #101612; font-weight: 800; letter-spacing: -.8px; white-space: nowrap; }
+.dashboard-programs .dashboard-panel-heading h2 { font-size: 24px; }
+.dashboard-panel-heading svg { width: 23px; height: 23px; color: #143d2c; }
+.dashboard-panel-heading > a { display: flex; gap: 12px; align-items: center; white-space: nowrap; font-size: 13px; color: #444c47; }
+.dashboard-panel-heading > a span { font-size: 24px; line-height: 1; }
+.dashboard-panel .query-state { min-height: 208px; }
+.popular-grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 20px; }
+.popular-card { min-width: 0; overflow: hidden; border-radius: 12px; box-shadow: 0 3px 5px #00291b12; border: 1px solid #edf0e9; }
+.program-image { width: 100%; aspect-ratio: 16 / 9; overflow: hidden; background: #eaf3e0; display: grid; place-items: center; }
+.program-image img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center; display: block; }
+.program-image > svg { width: 35px; height: 35px; }
+.popular-card-copy { padding: 0 14px 12px; }
+.program-label { position: relative; top: -12px; display: inline-block; border-radius: 12px; padding: 4px 12px; background: #c4ed18; color: #16300b; font-size: 13px; font-weight: 700; }
+.popular-card h3 { margin: -6px 0 5px; color: #111a14; font-size: 16px; }
+.popular-card p { margin: 4px 0 0; color: #6c746e; font-size: 13px; }
+.popular-card p:last-child { display: flex; gap: 5px; align-items: center; }
+.popular-card p svg { width: 16px; height: 16px; }
+.reservation-preview > a { display: flex; align-items: center; gap: 14px; padding: 13px 5px; border-bottom: 1px solid #eff1ed; }
+.reservation-kind, .reservation-status { background: #eeffc8; border-radius: 9px; padding: 7px 12px; font-size: 13px; font-weight: 700; white-space: nowrap; }
+.reservation-preview strong { font-size: 15px; }
+.reservation-preview p { margin: 3px 0 0; font-size: 12px; color: #767c77; }
+.reservation-status { margin-left: auto; padding: 5px 9px; }
+.notice-preview { list-style: none; padding: 0; margin: 0; }
+.notice-preview li { border-bottom: 1px solid #eff1ed; }
+.notice-preview a { display: flex; align-items: center; gap: 13px; padding: 15px 2px; font-size: 14px; }
+.notice-preview a::before { content: ''; width: 8px; height: 8px; background: #a8da0c; border-radius: 50%; flex-shrink: 0; }
+.notice-preview a > span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.notice-preview time { margin-left: auto; flex-shrink: 0; color: #7d837e; font-size: 12px; }
+@media (max-width: 1200px) { .dashboard-menus { padding-inline: 12px; gap: 10px; } .dashboard-menus strong { font-size: 16px; } .dashboard-menus span { font-size: 11px; } .dashboard-panels { grid-template-columns: 1.5fr 1fr; } .dashboard-notices { grid-column: 1 / -1; } }
+@media (max-width: 800px) { .dashboard { padding-inline: 12px; } .dashboard-banner { min-height: 340px; border-radius: 20px; } .banner-copy { margin-left: 24px; padding-right: 20px; } .banner-copy h1 { font-size: 34px; } .banner-copy > p:not(.banner-eyebrow) { font-size: 14px; } .banner-curve { left: -540px; } .banner-dots { right: 24px; bottom: 20px; } .dashboard-menus { grid-template-columns: repeat(4,minmax(0,1fr)); padding: 18px 0 24px; } .dashboard-menus a { min-height: 118px; padding: 10px 5px; } .dashboard-menus strong { font-size: 14px; } .dashboard-menus span { font-size: 11px; } .dashboard-panels { grid-template-columns: 1fr; padding: 0; } .dashboard-notices { grid-column: auto; } .popular-grid { gap: 10px; } }
+@media (max-width: 450px) { .dashboard-menus { grid-template-columns: repeat(2,minmax(0,1fr)); } .popular-grid { grid-template-columns: 1fr; } .banner-copy { margin-left: 20px; } .banner-copy h1 { font-size: 32px; } .banner-eyebrow { font-size: 12px; } }
+.popular-card .program-image { position: relative; }
+.program-rank { position: absolute; top: 8px; left: 8px; z-index: 1; padding: 4px 8px; border-radius: 6px; background: #c4ed19; color: #173a23; font-size: 12px; font-weight: 800; }
+.reservation-center { display: block; margin-top: 3px; color: #6b7e63; font-size: 12px; overflow-wrap: anywhere; }
+
+.popular-card { display: flex; flex-direction: column; }
+.popular-card-copy { display: flex; flex-direction: column; flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.popular-card h3 { overflow-wrap: anywhere; }
+.popular-card-copy .program-label { align-self: flex-start; }
+.popular-application-action { margin-top: auto; padding-top: 12px; font-size: 12px; color: #244d24; }

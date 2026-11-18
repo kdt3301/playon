@@ -1,0 +1,14 @@
+﻿.info-page { width: 100%; max-width: 1160px; min-height: 55svh; padding-top: 32px; padding-bottom: 16px; font-size: 14px; line-height: 1.9; }
+.info-page-heading { margin-bottom: 26px; }
+.info-page-heading > p { color: #6c8a22; font-size: 12px; font-weight: 700; letter-spacing: 2px; margin: 0 0 6px; }
+.info-page-heading h1 { font-size: 28px; letter-spacing: -.8px; margin: 0; }
+.info-page h2 { font-size: 18px; margin: 0 0 12px; }
+.info-page h3 { font-size: 15px; margin: 0 0 7px; }
+.info-page p { margin: 0 0 12px; }
+.info-page .info-note { border: 1px solid #dce8c2; background: #f1f8e5; color: #36552b; border-radius: 12px; padding: 16px 20px; margin-bottom: 26px; }
+.info-page .info-note p:last-child { margin-bottom: 0; }
+.info-page .info-section + .info-section { margin-top: 28px; padding-top: 26px; border-top: 1px solid #e4e9df; }
+.info-page .info-section p:last-child { margin-bottom: 0; }
+.info-page .info-links { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 24px; }
+.info-page .info-links a { border: 1px solid #b5c7a0; background: #f2f8e9; border-radius: 8px; padding: 8px 15px; font-size: 13px; }
+@media (max-width: 600px) { .info-page { padding-top: 24px; font-size: 13px; } .info-page-heading h1 { font-size: 24px; } .info-page .portal-panel { padding: 20px 18px; } }

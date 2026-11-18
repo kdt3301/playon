@@ -1,0 +1,20 @@
+.operator-page h1 { font-size: 26px; margin-bottom: 24px; }
+.operator-page h2 { font-size: 18px; }
+.operator-page p { font-size: 14px; line-height: 1.8; }
+.operator-menu,.operator-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 20px; }
+.operator-actions { margin: 0; }
+.operator-page .portal-panel { min-width: 0; }
+.operator-page .portal-panel h2 { font-size: 18px; }
+.operator-selector { display: grid; gap: 8px; max-width: 420px; }
+.operator-selector select { min-width: 0; max-width: 100%; padding: 10px; background: #fff; color: #173d28; border: 1px solid #b7c9ab; border-radius: 8px; font: inherit; }
+.operator-feedback { padding: 14px; background: #eff9df; border-radius: 8px; }
+.operator-note { color: #6b805e; }
+.center-card-actions { margin-top: 14px; gap: 10px; }
+.center-card-actions .portal-button,.program-management-toolbar .portal-button { box-sizing: border-box; height: 42px; min-height: 42px; padding: 10px 16px; display: inline-flex; align-items: center; justify-content: center; font-size: 13px; line-height: 20px; border-radius: 8px; }
+.program-management-toolbar { align-items: flex-end; gap: 10px; margin-bottom: 18px; }
+.program-management-toolbar input,.program-management-toolbar select { height: 42px; }
+.operator-actions label { display: grid; gap: 6px; min-width: 0; max-width: 100%; font-size: 13px; }
+.operator-actions input,.operator-actions select { min-width: 0; max-width: 100%; box-sizing: border-box; padding: 9px; border: 1px solid #b7c9ab; border-radius: 8px; background: #fff; color: #173d28; font: inherit; }
+@media(max-width:650px){.operator-menu { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); }.operator-menu button { padding-inline: 8px; font-size: 13px; }}
+
+.operator-program-image { display: block; width: 120px; aspect-ratio: 16 / 9; object-fit: cover; object-position: center; border-radius: 8px; margin-bottom: 8px; }

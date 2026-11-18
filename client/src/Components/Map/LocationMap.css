@@ -1,0 +1,7 @@
+﻿.location-map { overflow: hidden; border: 1px solid #dce5d5; border-radius: 16px; background: #f2f6ee; }
+.location-map-placeholder { min-height: 320px; display: flex; flex-direction: column; justify-content: center; align-items: center; padding: 32px 24px; text-align: center; color: #4e6652; }
+.location-map-placeholder > svg { width: 42px; height: 42px; margin-bottom: 18px; color: #6e9124; }
+.location-map-placeholder h2 { font-size: 18px; margin: 0 0 12px; }
+.location-map-placeholder p { margin: 0 0 6px; font-size: 14px; }
+.location-map-placeholder small { margin-top: 12px; color: #6c7d65; font-size: 12px; }
+@media (max-width: 600px) { .location-map-placeholder { min-height: 260px; padding-inline: 18px; } .location-map-placeholder p { font-size: 13px; } }

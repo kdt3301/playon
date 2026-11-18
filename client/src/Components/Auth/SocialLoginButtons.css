@@ -1,0 +1,12 @@
+﻿@import url('https://fonts.googleapis.com/css2?family=Google+Sans:wght@500&display=swap');
+.social-login-options { display: grid; gap: 10px; margin-top: 18px; }
+.social-login-button { display: flex; align-items: center; justify-content: center; position: relative; width: 100%; min-height: 44px; padding: 10px 12px; font-size: 14px; font-weight: 500; line-height: 20px; }
+.social-login-button img { position: absolute; left: 12px; width: 20px; height: 20px; object-fit: contain; }
+.social-login-button span { padding-inline: 28px; }
+.social-kakao { color: #000000d9; background: #fee500; border: 1px solid #fee500; border-radius: 12px; }
+.social-kakao img { width: 18px; height: 18px; }
+.social-google { color: #1f1f1f; background: #fff; border: 1px solid #747775; border-radius: 4px; font-family: 'Google Sans', Arial, sans-serif; }
+.social-login-button:disabled { opacity: .6; cursor: wait; }
+.social-login-button:focus-visible { outline: 2px solid #487824; outline-offset: 3px; }
+.social-login-message { margin: 3px 0 0; font-size: 12px; line-height: 1.8; color: #49603c; }
+@media (hover: hover) { .social-login-button:hover:not(:disabled) { box-shadow: 0 2px 5px #002b2019; } }

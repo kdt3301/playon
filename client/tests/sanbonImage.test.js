@@ -1,0 +1,27 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createServer } from 'vite';
+import { fileURLToPath } from 'node:url';
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { Buffer } from 'node:buffer';
+import { mockFacilityCatalog } from '../src/Data/MockFacilities.js';
+import { koreaToday } from '../src/Utils/programs.js';
+function indexedFactory(){const records=new Map();let exists=false;const db={objectStoreNames:{contains:()=>exists},createObjectStore(){exists=true;},close(){},transaction(){const tx={};function request(fn){const req={};queueMicrotask(()=>{req.result=fn();req.onsuccess?.();queueMicrotask(()=>tx.oncomplete?.());});return req;}tx.objectStore=()=>({put:row=>request(()=>records.set(row.id,structuredClone(row))),get:id=>request(()=>records.get(id)),delete:id=>request(()=>records.delete(id))});return tx;}};return{open(){const request={};queueMicrotask(()=>{request.result=db;if(!exists)request.onupgradeneeded?.();request.onsuccess?.();});return request;}};}
+test('administrator Sanbon image registration and replacement restore Blob and preserve every linked ID',async()=>{
+ const originals=new Map(['localStorage','indexedDB'].map(key=>[key,Object.getOwnPropertyDescriptor(globalThis,key)])),metadata=new Map(),servers=[],id='mock-facility-sanbon-gym',seed=mockFacilityCatalog.find(row=>row.id===id);
+ const booking={id:'qa-sanbon-existing',memberId:'dev-member-001',facilityId:id,centerId:'mock-sanbon',centerName:'산본 배드민턴센터',facilityName:seed.name,date:koreaToday(new Date(Date.now()+7*86400000)),time:'14:00 ~ 16:00',status:'예약 대기',displayNumber:'F-20261116-0099'};
+ metadata.set('playon.dev.programsAndReservations.v1',JSON.stringify({version:2,programs:[],enrollments:[],facilities:[booking],facilityCatalog:[seed],blocks:[]}));
+ Object.defineProperty(globalThis,'localStorage',{configurable:true,value:{getItem:key=>metadata.get(key)||null,setItem:(key,value)=>metadata.set(key,value)}});Object.defineProperty(globalThis,'indexedDB',{configurable:true,value:indexedFactory()});
+ async function page(){const server=await createServer({root:fileURLToPath(new URL('../',import.meta.url)),cacheDir:fileURLToPath(new URL('../node_modules/.vite-sanbon-test',import.meta.url)),optimizeDeps:{noDiscovery:true,include:[]},server:{middlewareMode:true,hmr:false,ws:false},appType:'custom'});servers.push(server);const {sessionStore}=await server.ssrLoadModule('/src/Services/sessionStore.js');sessionStore.getServerSnapshot=sessionStore.getSnapshot;const state=await server.ssrLoadModule('/src/Services/programState.js');await state.imageReady;state.programStore.getServerSnapshot=state.programStore.getSnapshot;const api=await server.ssrLoadModule('/src/Services/facilityApi.js'),{imageStorage}=await server.ssrLoadModule('/src/Services/imageStorage.js'),{default:Facility}=await server.ssrLoadModule('/src/Pages/FacilityPage/FacilityPage.jsx');return{sessionStore,...state,api,imageStorage,render:props=>renderToStaticMarkup(createElement(Facility,props))};}
+ const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Y9Zl9sAAAAASUVORK5CYII=','base64');
+ try{
+  let current=await page();await current.sessionStore.loginMockAdmin();const original=current.programStore.getSnapshot().facilityCatalog.find(row=>row.id===id);
+  await current.sessionStore.logout();await current.sessionStore.loginMockOperator();await assert.rejects(current.api.saveFacility({id,values:original,file:new File([png],'foreign-denied.png',{type:'image/png'})}),/본인 소유/);await current.sessionStore.logout();await current.sessionStore.loginMockAdmin();
+  const saved=await current.api.saveFacility({id,values:original,file:new File([png],'sanbon-test.png',{type:'image/png'})});assert.equal(saved.id,id);assert.equal(saved.centerId,'mock-sanbon');assert.ok(saved.imageId);assert.deepEqual(Buffer.from(await (await current.imageStorage.get(saved.imageId)).arrayBuffer()),png);
+  assert.ok(current.render({}).includes(`src="${saved.imageUrl}"`));assert.ok(current.render({id}).includes(`src="${saved.imageUrl}"`));assert.equal(current.programStore.getSnapshot().facilities[0].displayNumber,booking.displayNumber);assert.equal(current.programStore.getSnapshot().facilities[0].id,booking.id);
+  const replaced=await current.api.saveFacility({id,values:saved,file:new File([png],'sanbon-replaced.webp',{type:'image/webp'})});assert.equal(replaced.id,id);assert.notEqual(replaced.imageId,saved.imageId);assert.ok(await current.imageStorage.get(saved.imageId));saved.imageId=replaced.imageId;saved.imageUrl=replaced.imageUrl;
+  const unchanged=metadata.get('playon.dev.programsAndReservations.v1');await assert.rejects(current.api.saveFacility({id,values:replaced,file:new File(['bad'],'bad.txt',{type:'text/plain'})}));assert.equal(metadata.get('playon.dev.programsAndReservations.v1'),unchanged);
+  const before=metadata.get('playon.dev.programsAndReservations.v1');current.imageStorage.releaseAll();current=await page();const restored=current.programStore.getFacility(id);assert.equal(restored.imageId,saved.imageId);assert.ok(restored.imageUrl);assert.notEqual(restored.imageUrl,saved.imageUrl);assert.ok(current.render({id}).includes(`src="${restored.imageUrl}"`));assert.equal(metadata.get('playon.dev.programsAndReservations.v1'),before);
+ }finally{for(const server of servers)await server.close();for(const [key,descriptor] of originals){if(descriptor)Object.defineProperty(globalThis,key,descriptor);else delete globalThis[key];}}
+});

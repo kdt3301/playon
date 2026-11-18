@@ -1,0 +1,4 @@
+import './ImagePicker.css';
+export default function ImagePicker({id,name='image',label='대표 이미지',preview,imageName,keeping,choose,remove,error,alt='대표 이미지 미리보기',disabled=false}){
+ return <div className="image-picker"><label htmlFor={id}>{label} *</label><input id={id} name={name} type="file" accept="image/jpeg,image/png,image/webp" onChange={choose} disabled={disabled} aria-invalid={Boolean(error)} aria-describedby={`${id}-help${error?` ${id}-error`:''}`} /><p id={`${id}-help`}>JPG / JPEG / PNG / WebP, 최대 5MB, 1장. </p>{preview?<><img src={preview} alt={alt} /><button className="portal-button" type="button" onClick={remove} disabled={disabled}>이미지 삭제</button></>:keeping&&imageName?<><p>등록 이미지: {imageName} · 이미지를 불러올 수 없다면 다시 선택해 주세요.</p><button className="portal-button" type="button" onClick={remove} disabled={disabled}>이미지 삭제</button></>:null}{error&&<p id={`${id}-error`} role="alert">{error}</p>}</div>;
+}

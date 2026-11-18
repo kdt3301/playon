@@ -1,0 +1,10 @@
+﻿.portal-account .member-menu { display: flex; align-items: center; position: relative; gap: 14px; }
+.member-menu > button { border: 1px solid #6e8979; border-radius: 7px; background: transparent; color: #e3eedf; padding: 6px 9px; font-size: 12px; white-space: nowrap; }
+.member-menu > button:hover { border-color: #c4ed19; color: #c4ed19; }
+.member-menu > button:disabled { opacity: .6; cursor: wait; }
+.member-page-icon { display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; width: 32px; min-height: 44px; }
+.member-page-icon svg { width: 25px; height: 25px; }
+.member-name-link { min-width: 0; }
+@media(max-width:1024px) { .portal-header .portal-account .member-menu > .member-name-link { display: none; } }
+.member-menu-error { position: absolute; top: 100%; right: 0; z-index: 10; width: 230px; padding: 10px; border-radius: 8px; background: #fff7e9; color: #714922; font-size: 12px; box-shadow: 0 3px 10px #002b2020; }
+@media (max-width: 450px) { .portal-account .member-menu { gap: 8px; } .member-menu a span { max-width: 88px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } }

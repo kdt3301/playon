@@ -1,0 +1,28 @@
+.facility-page { font-size: 14px; }
+.facility-note { color: #6a7f60; font-size: 13px; line-height: 1.8; }
+.facility-filters { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 16px; margin-bottom: 20px; }
+.facility-page label { display: grid; gap: 8px; min-width: 0; font-size: 13px; }
+.facility-page input:not([type='checkbox']),.facility-page select { width: 100%; min-width: 0; height: 44px; padding: 8px 10px; border: 1px solid #b9ccb0; border-radius: 8px; background: #fff; color: #173d29; font: inherit; }
+.facility-page .facility-available-filter { display: flex; align-items: center; gap: 8px; grid-column: 1 / -1; }
+.facility-grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 18px; }
+.facility-card { min-width: 0; }
+.facility-card h2 { font-size: 18px; }
+.facility-card p,.facility-detail p { line-height: 1.8; overflow-wrap: anywhere; }
+.facility-cover { display: block; width: 100%; height: 180px; object-fit: cover; border-radius: 10px; margin-bottom: 14px; }
+.facility-cover-empty { display: grid; place-items: center; background: #eff5e8; color: #6d805f; font-size: 13px; }
+.facility-detail .facility-cover { max-width: 720px; height: auto; max-height: 420px; object-fit: cover; }
+
+.facility-rules { white-space: pre-wrap; }
+.facility-booking-fields { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 16px; margin: 18px 0; }
+.facility-slots { display: grid; grid-template-columns: repeat(auto-fit,minmax(125px,1fr)); gap: 8px; margin-bottom: 18px; }
+.facility-slots button { min-height: 52px; padding: 8px; border: 1px solid #b7cfa0; border-radius: 8px; color: #244b1d; background: #f2f9e7; font: inherit; cursor: pointer; }
+.facility-slots button[aria-pressed='true'] { background: #d5f282; border-color: #8aaf20; }
+.facility-slots button:disabled { background: #f0f1ed; color: #7e8877; border-color: #dce2d7; cursor: not-allowed; }
+.facility-slots small { display: block; margin-top: 4px; font-size: 11px; }
+.facility-actions { display: flex; gap: 12px; align-items: center; }
+.facility-error { color: #a5472c; font-size: 13px; }
+@media(max-width:1024px) { .facility-grid,.facility-filters { grid-template-columns: repeat(2,minmax(0,1fr)); } }
+@media(max-width:650px) { .facility-grid,.facility-filters,.facility-booking-fields { grid-template-columns: minmax(0,1fr); } .facility-page > .portal-panel { padding: 18px; } }
+
+.facility-cover { width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; object-position: center; }
+.facility-detail .facility-cover { height: auto; max-height: none; }

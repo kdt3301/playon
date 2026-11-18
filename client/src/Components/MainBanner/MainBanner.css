@@ -1,0 +1,23 @@
+﻿/* 기존 MainPage.css의 배너 치수, 문구/버튼/곡선 스타일을 그대로 사용합니다. */
+.main-banner.dashboard-banner { background: #002b20; }
+.main-banner { touch-action: pan-y; user-select: none; cursor: grab; }
+.main-banner.is-dragging { cursor: grabbing; }
+.main-banner .banner-cta { cursor: pointer; }
+.main-banner-slides { display: grid; min-height: inherit; }
+.main-banner-slide { position: relative; grid-area: 1 / 1; min-width: 0; opacity: 0; transition: opacity 600ms ease; pointer-events: none; isolation: isolate; }
+.main-banner-slide.is-active { opacity: 1; pointer-events: auto; }
+.main-banner-image { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center 60%; z-index: -3; }
+.main-banner-shade { position: absolute; inset: 0; background: linear-gradient(90deg,#00271cd9,#00291b33 70%); z-index: -2; }
+.main-banner .banner-copy { position: relative; z-index: 1; }
+.main-banner-image-pending { position: absolute; inset: 0; display: flex; align-items: flex-start; justify-content: flex-end; padding: 20px; font-size: 12px; color: #d7e4d3; background: #123b2e; z-index: -3; }
+.main-banner-controls { position: absolute; right: 29px; bottom: 8px; display: flex; align-items: center; gap: 8px; z-index: 3; }
+.main-banner .main-banner-dots { position: static; gap: 0; align-items: center; }
+.main-banner-dots button, .main-banner-pause { display: grid; place-items: center; width: 32px; height: 44px; border: 0; padding: 0; background: transparent; color: #fff; cursor: pointer; }
+.main-banner-dots button span, .main-banner-dots button span:first-child { width: 9px; height: 9px; border-radius: 10px; background: #fff; transition: width 200ms, background 200ms; }
+.main-banner-dots button span.is-active { width: 20px; background: #c4ed19; }
+.main-banner-pause { font-size: 14px; font-weight: 700; }
+.main-banner-pause:disabled { opacity: .5; cursor: default; }
+.main-banner-controls button:focus-visible { outline: 2px solid #c4ed19; outline-offset: -3px; border-radius: 8px; }
+@media (max-width: 800px) { .main-banner-controls { right: 12px; bottom: 4px; } .main-banner-image { object-position: 65% center; } .main-banner .banner-copy { padding-bottom: 62px; } }
+@media (prefers-reduced-motion: reduce) { .main-banner-slide, .main-banner-dots button span { transition: none; } }
+@media (max-width: 600px) { .main-banner-dots button { width: 44px; } }

@@ -1,0 +1,14 @@
+﻿.auth-recovery-page .welcome h2 { font-size: 26px; }
+.auth-recovery-page .welcome > p:last-child { font-size: 14px; line-height: 1.8; }
+.recovery-field { margin-bottom: 17px; }
+.recovery-field-error { color: #a84132; font-size: 12px; margin: 6px 0 0; line-height: 1.7; }
+.recovery-note { background: #eff6e4; border: 1px solid #d9e7c6; border-radius: 9px; padding: 12px 14px; color: #4d673c; font-size: 12px; line-height: 1.8; }
+.recovery-back { display: block; margin-top: 20px; text-align: center; color: #315d35; font-size: 13px; text-underline-offset: 3px; }
+.recovery-recheck { margin-top: 12px; }
+.auth-recovery-page button:disabled { opacity: .55; cursor: not-allowed; }
+.auth-password-toggle { flex-shrink: 0; padding: 6px 0 6px 8px; background: transparent; border: 0; color: #426b35; font-size: 12px; }
+.auth-recovery-page .input-wrap:has(input[aria-invalid='true']) { border-color: #a84132; }
+.auth-recovery-page input:disabled { cursor: not-allowed; }
+.recovery-dev-link { display: block; margin-top: 16px; text-align: center; font-size: 12px; color: #627a49; }
+.auth-recovery-page a:focus-visible { outline: 2px solid #7ca52f; outline-offset: 4px; }
+@media (max-width: 450px) { .auth-recovery-page .welcome h2 { font-size: 23px; } }

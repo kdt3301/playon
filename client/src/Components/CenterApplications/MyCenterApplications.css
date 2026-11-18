@@ -1,0 +1,12 @@
+﻿.my-center-applications { margin-top: 24px; font-size: 14px; }
+.my-center-applications h2 { font-size: 20px; margin: 0 0 12px; }
+.center-application-note { color: #697e57; font-size: 12px; line-height: 1.8; }
+.my-center-applications ul { list-style: none; padding: 0; margin: 0; }
+.my-center-applications li { padding: 16px 0; border-top: 1px solid #e1e9d9; }
+.my-center-applications li > div { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; }
+.my-center-applications li p { color: #65775c; margin: 7px 0; font-size: 13px; }
+.my-center-applications li small { color: #77856d; font-size: 12px; }
+.center-approval-status { display: inline-block; border-radius: 8px; padding: 4px 10px; background: #f2f5ed; color: #63734f; font-size: 12px; }
+.center-approval-status.status-approved { background: #eafbcd; color: #476d16; }
+.center-approval-status.status-rejected { background: #fff0e7; color: #975439; }
+.center-approval-status.status-suspended { background: #eee; color: #666; }

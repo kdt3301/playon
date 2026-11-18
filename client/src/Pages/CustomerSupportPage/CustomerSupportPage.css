@@ -1,0 +1,7 @@
+﻿.support-summary dl { margin: 22px 0; }
+.support-summary dl > div { display: flex; gap: 24px; margin-bottom: 10px; }
+.support-summary dt { width: 80px; font-weight: 600; }
+.support-summary dd { margin: 0; }
+.support-summary dd span { color: #6a785e; font-size: 13px; }
+.support-planned { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 20px; margin-top: 22px; }
+@media (max-width: 650px) { .support-planned { grid-template-columns: 1fr; } .support-summary dl > div { gap: 12px; } }

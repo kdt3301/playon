@@ -1,0 +1,11 @@
+﻿.dev-center-review { font-size: 14px; }
+.dev-center-review > .info-note { padding: 16px; border: 1px dashed #a4bc79; border-radius: 10px; background: #f3f9e8; color: #56713d; line-height: 1.8; }
+.dev-review-links { display: flex; flex-wrap: wrap; gap: 12px; margin: 22px 0; }
+.dev-review-row { margin-bottom: 20px; }
+.dev-review-row h2 { font-size: 20px; }
+.dev-review-row form { display: grid; gap: 14px; }
+.dev-review-row label { display: grid; gap: 6px; font-size: 13px; }
+.dev-review-row input,.dev-review-row select { padding: 10px; border: 1px solid #bdcfa9; border-radius: 8px; font: inherit; color: #21442c; background: white; }
+.dev-review-row button { justify-self: start; }
+.dev-review-reset { margin: 24px 0; padding: 18px; border: 1px dashed #c7d3b9; border-radius: 10px; }
+.dev-review-reset button + button { margin-left: 10px; }

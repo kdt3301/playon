@@ -1,0 +1,45 @@
+import { publishFixture } from './helpers/publication.js';
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { fileURLToPath } from 'node:url';
+import { createServer } from 'vite';
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { koreaToday } from '../src/Utils/programs.js';
+test('shared image references, facilities, calendar and member/home updates use the same services',async()=>{
+ const server=await createServer({root:fileURLToPath(new URL('../',import.meta.url)),server:{middlewareMode:true,hmr:false,ws:false},appType:'custom'});
+ try{
+  const {sessionStore}=await server.ssrLoadModule('/src/Services/sessionStore.js');sessionStore.getServerSnapshot=sessionStore.getSnapshot;
+  const programs=await server.ssrLoadModule('/src/Services/programApi.js'),facilities=await server.ssrLoadModule('/src/Services/facilityApi.js'),schedules=await server.ssrLoadModule('/src/Services/scheduleApi.js');
+  const {programStore,imageReady}=await server.ssrLoadModule('/src/Services/programState.js');await imageReady;
+  const {imageStorage}=await server.ssrLoadModule('/src/Services/imageStorage.js');
+  const {getMemberDashboard}=await server.ssrLoadModule('/src/Services/memberApi.js'),{getMyReservations}=await server.ssrLoadModule('/src/Services/reservationApi.js'),{runMemberManagement}=await server.ssrLoadModule('/src/Services/memberManagementApi.js');
+  const {default:MainPage}=await server.ssrLoadModule('/src/Pages/MainPage/MainPage.jsx'),{default:ProgramPage}=await server.ssrLoadModule('/src/Pages/ProgramPage/ProgramPage.jsx'),{default:MyPage}=await server.ssrLoadModule('/src/Pages/MyPage/MyPage.jsx'),{default:FacilityPage}=await server.ssrLoadModule('/src/Pages/FacilityPage/FacilityPage.jsx'),{default:SchedulePage}=await server.ssrLoadModule('/src/Pages/SchedulePage/SchedulePage.jsx');
+  const render=(component,props={})=>renderToStaticMarkup(createElement(component,props));
+  await sessionStore.loginMockOperator();
+  const today=koreaToday(),tomorrow=koreaToday(new Date(Date.now()+86400000)),future=koreaToday(new Date(Date.now()+30*86400000)),file=new File([new Uint8Array(100)],'test.png',{type:'image/png'});
+  const program=await programs.manageProgram({values:{name:'IMAGE-FLOW-PROGRAM',centerId:'mock-anyang',sport:'헬스',description:'Test program',fee:10000,startDate:today,endDate:future,weekdays:[0,1,2,3,4,5,6],startTime:'10:00',endTime:'11:00',capacity:3,applicationStart:`${today}T00:00`,applicationEnd:`${future}T23:59`},file});await publishFixture(server,'program',program.id);
+  assert.ok(program.imageId);assert.ok(await imageStorage.get(program.imageId));assert.ok(render(MainPage).includes(`src="${program.imageUrl}"`));assert.ok(render(ProgramPage).includes(`src="${program.imageUrl}"`));assert.ok(render(ProgramPage,{id:program.id}).includes(`src="${program.imageUrl}"`));
+  const resource=await facilities.saveFacility({values:{name:'FACILITY-FLOW-RESOURCE',centerId:'mock-anyang',type:'체육관',description:'Test facility',hourlyFee:10000,weekdays:[0,1,2,3,4,5,6],openTime:'09:00',closeTime:'21:00',slotMinutes:60,rules:'Test rules'},file});await publishFixture(server,'facility',resource.id);
+  assert.ok(resource.imageId);assert.ok((await facilities.getFacilities({id:tomorrow})).some(row=>row.id===resource.id));
+  const block=await facilities.blockFacility({id:resource.id,draft:{date:tomorrow,startTime:'12:00',endTime:'13:00'}});
+  await sessionStore.logout();assert.ok(render(FacilityPage).includes(resource.name));assert.ok(render(FacilityPage,{id:resource.id}).includes(resource.imageUrl));await assert.rejects(facilities.reserveFacility({id:resource.id,draft:{date:tomorrow,startTime:'10:00',endTime:'11:00'}}));
+  await sessionStore.loginMock();const member=sessionStore.getSnapshot().user;
+  const first=await facilities.reserveFacility({id:resource.id,draft:{date:tomorrow,startTime:'10:00',endTime:'11:00'}});assert.equal(first.reservationStatus,'CONFIRMED');assert.equal(first.estimatedFee,10000);
+  await assert.rejects(facilities.reserveFacility({id:resource.id,draft:{date:tomorrow,startTime:'10:00',endTime:'11:00'}}));await assert.rejects(facilities.reserveFacility({id:resource.id,draft:{date:tomorrow,startTime:'12:00',endTime:'13:00'}}));
+  assert.ok((await getMemberDashboard({user:member,isMock:true})).facilities.some(row=>row.id===first.id));assert.ok((await getMyReservations()).some(row=>row.id===first.id));assert.ok(render(MyPage).includes(resource.name));assert.ok(render(MainPage).includes(resource.name));
+  await assert.rejects(facilities.getOwnedFacilityReservations(resource.id));
+  const publicDay=await schedules.getScheduleDay({centerId:'mock-anyang',date:tomorrow,type:'all'}),event=publicDay.find(row=>row.id===resource.id);
+  assert.equal(event.slots.find(row=>row.startTime==='10:00').available,false);assert.equal(event.slots.find(row=>row.startTime==='12:00').available,false);
+  const publicJson=JSON.stringify(publicDay);assert.equal(publicJson.includes(member.id),false);assert.equal(publicJson.includes(first.id),false);assert.equal(publicJson.includes('memberId'),false);
+  const second=await facilities.reserveFacility({id:resource.id,draft:{date:tomorrow,startTime:'11:00',endTime:'12:00'}});
+  await assert.rejects(runMemberManagement({isMock:true,command:{type:'edit-facility',id:first.id,draft:{date:tomorrow,startTime:'11:00',endTime:'12:00'}}}));
+  await runMemberManagement({isMock:true,command:{type:'edit-facility',id:first.id,draft:{date:tomorrow,startTime:'14:00',endTime:'15:00'}}});assert.equal((await getMyReservations()).find(row=>row.id===first.id).time,'14:00 ~ 15:00');
+  await runMemberManagement({isMock:true,command:{type:'cancel-facility',id:second.id}});assert.equal((await facilities.getFacilitySlots({facilityId:resource.id,date:tomorrow})).find(row=>row.startTime==='11:00').available,true);
+  await runMemberManagement({isMock:true,command:{type:'cancel-facility',id:first.id}});
+  const month=await schedules.getScheduleMonth({centerId:'mock-anyang',month:tomorrow.slice(0,7),type:'all'});assert.equal(month.length,42);assert.ok(month.find(row=>row.date===tomorrow).programCount>=1);assert.ok(render(SchedulePage).includes('class="schedule-calendar"'));assert.ok(render(SchedulePage).includes(program.name));
+  await sessionStore.logout();await sessionStore.loginMockOperator();assert.equal((await facilities.getOwnedFacilityReservations(resource.id)).filter(row=>row.reservationStatus==='CANCELLED').length,2);
+  await facilities.unblockFacility({id:resource.id,blockId:block.id});await assert.rejects(facilities.deleteFacility(resource.id));await publishFixture(server,'facility',resource.id,false);assert.ok(await imageStorage.get(resource.imageId));assert.equal(programStore.getFacility(resource.id),null);
+  await assert.rejects(programs.deleteProgram(program.id));await publishFixture(server,'program',program.id,false);assert.ok(await imageStorage.get(program.imageId));
+ }finally{await server.close();}
+});

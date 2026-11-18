@@ -1,0 +1,12 @@
+﻿.center-detail-page { width: 100%; max-width: 1060px; font-size: 14px; }
+.center-detail-content { min-width: 0; }
+.center-detail-map { border: 1px solid #e0e8da; border-radius: 14px; overflow: hidden; background: #f2f6ee; }
+.center-detail-map img { display: block; width: 100%; height: auto; }
+.center-detail-map-empty { min-height: 280px; display: grid; place-items: center; padding: 24px; color: #728168; font-size: 14px; }
+.center-detail-address { margin: 18px 0 24px; color: #49623c; line-height: 1.8; overflow-wrap: anywhere; }
+.center-detail-hours { margin: 0; }
+.center-detail-hours > div { display: grid; grid-template-columns: 140px minmax(0,1fr); gap: 16px; border-top: 1px solid #e5ecdf; padding: 15px 0; }
+.center-detail-hours dt { color: #69805b; }
+.center-detail-hours dd { margin: 0; overflow-wrap: anywhere; }
+.center-detail-hours small { display: block; margin-top: 4px; font-size: 12px; color: #7b8871; }
+@media (max-width: 600px) { .center-detail-map-empty { min-height: 200px; } .center-detail-hours > div { grid-template-columns: 105px minmax(0,1fr); gap: 10px; } }

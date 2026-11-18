@@ -1,0 +1,19 @@
+.guide-page { font-size: 14px; color: #173d29; }
+.guide-intro { max-width: 760px; margin-bottom: 24px; line-height: 1.9; }
+.guide-intro > p:first-child { color: #52711d; letter-spacing: .15em; font-size: 13px; font-weight: 700; }
+.guide-notice { padding: 18px 22px; margin-bottom: 30px; border: 1px solid #d8e8ad; border-radius: 12px; background: #f3f9df; line-height: 1.9; }
+.guide-page h2 { font-size: 20px; margin-bottom: 20px; }
+.guide-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 20px; }
+.guide-card { display: flex; flex-direction: column; min-width: 0; }
+.guide-card-title { display: flex; gap: 12px; align-items: center; }
+.guide-card-title svg { width: 30px; height: 30px; flex-shrink: 0; }
+.guide-card-title h3 { font-size: 17px; }
+.guide-card ol { padding-left: 22px; line-height: 1.9; }
+.guide-card li { margin-bottom: 10px; padding-left: 4px; overflow-wrap: anywhere; }
+.guide-card > a { align-self: flex-start; margin-top: auto; }
+.guide-states,.guide-faq { margin-top: 24px; }
+.guide-states dl > div { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,3fr); padding: 16px 0; gap: 20px; border-top: 1px solid #e1e9dd; line-height: 1.8; }
+.guide-states dt { font-weight: 700; }.guide-states dd { margin: 0; overflow-wrap: anywhere; }
+.guide-faq details { border-top: 1px solid #e1e9dd; padding: 18px 0; line-height: 1.9; }
+.guide-faq summary { cursor: pointer; font-weight: 600; }.guide-faq summary:focus-visible { outline: 2px solid #739923; outline-offset: 4px; }
+@media(max-width:650px) { .guide-grid { grid-template-columns: minmax(0,1fr); }.guide-states dl > div { grid-template-columns: minmax(0,1fr); gap: 8px; }.guide-card { padding: 20px; } }

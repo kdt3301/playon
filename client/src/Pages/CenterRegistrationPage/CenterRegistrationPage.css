@@ -1,0 +1,24 @@
+﻿.center-registration { font-size: 14px; }
+.center-registration-notice { padding: 15px 18px; border: 1px solid #d8e5be; border-radius: 10px; background: #f2f8e7; color: #536d3c; line-height: 1.8; font-size: 13px; }
+.center-registration-fields { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 18px; padding: 16px 0 24px; border: 0; margin: 0; min-width: 0; }
+.center-registration-fields > legend { font-size: 18px; font-weight: 700; padding-top: 12px; }
+.center-registration-fields > div { min-width: 0; }
+.center-registration-fields label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 7px; }
+.center-registration-fields input:not([type='checkbox']), .center-registration-fields textarea { width: 100%; min-width: 0; padding: 11px 12px; border: 1px solid #cdd9c3; border-radius: 8px; color: #173d29; background: white; font: inherit; font-size: 14px; }
+.center-registration-fields textarea { resize: vertical; }
+.center-registration-wide { grid-column: 1 / -1; }
+.center-address-row { display: flex; gap: 8px; }
+.center-address-row button { flex-shrink: 0; font-size: 12px; }
+.center-registration-help { color: #738468; font-size: 12px; line-height: 1.8; margin: 7px 0 0; }
+.center-registration-error { color: #a04431; font-size: 12px; line-height: 1.7; margin: 6px 0 0; }
+.center-registration-sports { border: 1px solid #e0e8d7; border-radius: 10px; padding: 14px; display: flex; flex-wrap: wrap; gap: 10px 20px; }
+.center-registration-sports legend { font-size: 13px; font-weight: 600; }
+.center-registration-sports label { display: flex; align-items: center; gap: 7px; font-weight: 400; margin: 0; }
+.center-registration-sports input { accent-color: #8bb928; }
+.center-registration-result { border-radius: 8px; padding: 14px; background: #eff8e4; color: #44632d; font-size: 13px; line-height: 1.8; }
+.center-registration button:disabled { opacity: .55; cursor: not-allowed; }
+.center-registration input[aria-invalid='true'],.center-registration textarea[aria-invalid='true'] { border-color: #ae4932; outline-color: #ae4932; }
+.center-registration input[type='checkbox'][aria-invalid='true'] { outline: 1px solid #ae4932; outline-offset: 2px; }
+.center-registration input,.center-registration textarea { scroll-margin-top: 110px; }
+.center-registration input:focus-visible, .center-registration textarea:focus-visible { outline: 2px solid #8aaf42; outline-offset: 2px; }
+@media (max-width: 650px) { .center-registration-fields { grid-template-columns: 1fr; } .center-address-row { flex-direction: column; } .center-registration .portal-panel { padding: 20px 18px; } }

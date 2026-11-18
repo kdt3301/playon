@@ -1,0 +1,9 @@
+﻿.mock-login-control { width: min(460px, calc(100% - 40px)); margin: 24px auto; padding: 20px; border: 1px dashed #91ac61; border-radius: 14px; color: #e9f3e4; background: #123d2a; font-size: 13px; line-height: 1.8; }
+.mock-login-control strong { color: #c4ed19; }
+.mock-login-control p { margin: 8px 0 14px; }
+.mock-login-control button { border: 1px solid #b3da25; border-radius: 8px; padding: 10px 16px; background: #c4ed19; color: #18351b; font-size: 14px; font-weight: 700; }
+.mock-login-control button:disabled { opacity: .6; cursor: wait; }
+.mock-login-control button { margin: 4px 8px 4px 0; }
+
+.mock-login-control { display:grid; gap:10px; }
+.mock-login-control button { margin:0; width:100%; min-height:44px; }

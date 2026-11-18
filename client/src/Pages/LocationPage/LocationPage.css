@@ -1,0 +1,6 @@
+﻿.location-details { margin-bottom: 22px; }
+.location-details dl { margin: 18px 0 0; }
+.location-details dl > div { display: flex; gap: 24px; margin-bottom: 12px; }
+.location-details dt { min-width: 70px; font-weight: 600; }
+.location-details dd { margin: 0; overflow-wrap: anywhere; }
+@media (max-width: 600px) { .location-details dl > div { gap: 12px; } }
