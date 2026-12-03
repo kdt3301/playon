@@ -1,7 +1,8 @@
 import { test, before, after, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { createApp } from '../src/app.js';
-import { GUEST_COOKIE, hashToken, SESSION_COOKIE } from '../src/auth/sessions.js';
+import { hashToken, SESSION_COOKIE } from '../src/auth/sessions.js';
+import { cleanupExpiredGuestUsers } from '../src/services/guestCleanupService.js';
 import { createTestDb } from './helpers/testDb.js';
 
 // 실제 MySQL(로컬 Docker의 playon_test_auth)에 연결하는 인증 통합 테스트
@@ -31,7 +32,6 @@ async function call(method, path, { body, cookie, origin = ORIGIN } = {}) {
 }
 
 const sessionCookie = setCookie => setCookie?.match(new RegExp(`${SESSION_COOKIE}=([^;]*)`))?.[0];
-const guestCookie = setCookie => setCookie?.match(new RegExp(`${GUEST_COOKIE}=([^;]*)`))?.[0];
 
 let seq = 0;
 function member(overrides = {}) {
@@ -206,34 +206,38 @@ describe('인증 (MySQL 통합)', { skip }, () => {
     assert.equal(res.body.error.code, 'FORBIDDEN_ORIGIN');
   });
 
-  test('원클릭 게스트 체험 로그인 및 센터 등록·수정·삭제 DB 미저장(previewOnly) 검증', async () => {
-    const [[beforeUsers]] = await db.query('SELECT COUNT(*) AS cnt FROM `user`');
-    const [[beforeApps]] = await db.query('SELECT COUNT(*) AS cnt FROM center_application');
-    const [[beforeCenters]] = await db.query('SELECT COUNT(*) AS cnt FROM center');
+  test('원클릭 게스트 고유 임시 계정 발급 · 센터/내센터 등록 허용 · 민감 기능 차단 · 로그아웃 즉시 삭제 검증', async () => {
+    // 0. 게스트가 '센터 등록'할 공개 센터 1건 준비
+    const seedCenterId = `seed-center-guest-test-${Date.now()}`;
+    await db.query(
+      `INSERT INTO center (id, name, region, address, operating_hours)
+       VALUES (?, '게스트 테스트용 공개센터', '서울특별시 영등포구', '서울특별시 영등포구 국회대로 999', '평일 09:00 ~ 21:00')`,
+      [seedCenterId],
+    );
 
-    // 1. 원클릭 게스트 로그인: DB user/session 생성 없이 서명 쿠키 발급 + isGuest: true
-    const loginRes = await call('POST', '/auth/guest-login', { body: {} });
-    assert.equal(loginRes.status, 200);
-    assert.equal(loginRes.body.user.isGuest, true);
-    assert.equal(loginRes.body.user.role, 'USER');
-    assert.equal(loginRes.body.user.displayName, '게스트 체험');
-    const gCookie = guestCookie(loginRes.setCookie);
-    assert.ok(gCookie, '서명된 게스트 쿠키 발급');
+    // 1. 게스트 2명 동시 원클릭 로그인 -> 서로 다른 고유 임시 계정 & 세션 쿠키 발급
+    const login1 = await call('POST', '/auth/guest-login', { body: {} });
+    const login2 = await call('POST', '/auth/guest-login', { body: {} });
+    assert.equal(login1.status, 200);
+    assert.equal(login2.status, 200);
+    assert.equal(login1.body.user.isGuest, true);
+    assert.equal(login2.body.user.isGuest, true);
+    assert.notEqual(login1.body.user.id, login2.body.user.id, '게스트마다 고유 ID 발급');
+    const cookie1 = sessionCookie(login1.setCookie);
+    const cookie2 = sessionCookie(login2.setCookie);
+    assert.ok(cookie1 && cookie2 && cookie1 !== cookie2);
 
-    // 2. /auth/me 에서 isGuest: true 유지
-    const me = await call('GET', '/auth/me', { cookie: gCookie });
-    assert.equal(me.status, 200);
-    assert.equal(me.body.user.isGuest, true);
-
-    // 3. 센터 등록 신청 / 직접 POST / PATCH / DELETE 모두 200 previewOnly 반환 및 DB 미저장
+    // 2. 게스트 1: 내 이용 센터 등록(/me/registered-centers) 및 내 센터 등록 신청(/center-applications) 허용
+    const regRes = await call('POST', '/me/registered-centers', { cookie: cookie1, body: { centerId: seedCenterId } });
+    assert.equal(regRes.status, 201);
     const appRes = await call('POST', '/center-applications', {
-      cookie: gCookie,
+      cookie: cookie1,
       body: {
-        name: '게스트 가짜 센터',
+        name: '게스트 임시 체육센터',
         representative: '게스트',
         contact: '010-9999-9999',
-        address: '서울특별시 영등포구 국회대로 1',
-        description: '테스트',
+        address: '서울특별시 영등포구 여의대로 123',
+        description: '게스트 체험 등록 테스트',
         sports: ['수영'],
         operatingHours: '평일 09:00 ~ 21:00',
         facilities: '수영장',
@@ -241,43 +245,98 @@ describe('인증 (MySQL 통합)', { skip }, () => {
         longitude: 126.896,
       },
     });
-    assert.equal(appRes.status, 200);
-    assert.equal(appRes.body.previewOnly, true);
-    assert.equal(appRes.body.isGuestPreview, true);
-    assert.equal(appRes.body.message, '게스트 체험 모드에서는 센터 정보가 실제 저장되지 않습니다.');
+    assert.equal(appRes.status, 201, JSON.stringify(appRes.body));
+    const guestAppId = appRes.body.id;
 
-    const directPost = await call('POST', '/centers', { cookie: gCookie, body: { name: '직접 호출 가짜 센터' } });
-    assert.equal(directPost.status, 200);
-    assert.equal(directPost.body.previewOnly, true);
+    // 3. 게스트 2에게는 게스트 1의 데이터가 섞이지 않음
+    const g2Apps = await call('GET', '/me/center-applications', { cookie: cookie2 });
+    assert.equal(g2Apps.status, 200);
+    assert.equal(g2Apps.body.items.length, 0);
+    const g2Reg = await call('GET', '/me/registered-centers', { cookie: cookie2 });
+    assert.equal(g2Reg.status, 200);
+    assert.equal(g2Reg.body.items.length, 0);
 
-    const directPatch = await call('PATCH', '/centers/any-center', { cookie: gCookie, body: { name: '수정 시도' } });
-    assert.equal(directPatch.status, 200);
-    assert.equal(directPatch.body.previewOnly, true);
-
-    const directDelete = await call('DELETE', '/centers/any-center', { cookie: gCookie });
-    assert.equal(directDelete.status, 200);
-    assert.equal(directDelete.body.previewOnly, true);
-
-    // 4. 그 외 DB 변경(내 정보 수정 등)은 403 GUEST_PREVIEW_ONLY 차단
-    const patchMe = await call('PATCH', '/me', { cookie: gCookie, body: { displayName: '변경시도' } });
+    // 4. 민감 기능(회원정보 수정 PATCH /me, 관리자 기능 /admin/*)은 403 차단 유지
+    const patchMe = await call('PATCH', '/me', { cookie: cookie1, body: { displayName: '변경시도' } });
     assert.equal(patchMe.status, 403);
-    assert.equal(patchMe.body.error.code, 'GUEST_PREVIEW_ONLY');
+    assert.equal(patchMe.body.error.code, 'GUEST_RESTRICTED');
+    const adminReview = await call('POST', `/admin/center-applications/${guestAppId}/reviews`, {
+      cookie: cookie1,
+      body: { status: 'APPROVED' },
+    });
+    assert.equal(adminReview.status, 403);
 
-    // 5. DB 오염 0건 확인
-    const [[afterUsers]] = await db.query('SELECT COUNT(*) AS cnt FROM `user`');
-    const [[afterApps]] = await db.query('SELECT COUNT(*) AS cnt FROM center_application');
-    const [[afterCenters]] = await db.query('SELECT COUNT(*) AS cnt FROM center');
-    assert.equal(afterUsers.cnt, beforeUsers.cnt);
-    assert.equal(afterApps.cnt, beforeApps.cnt);
-    assert.equal(afterCenters.cnt, beforeCenters.cnt);
+    // 5. 게스트 1 로그아웃 시 연관 데이터(center_application, user_registered_center, auth_session)와 임시 user 즉시 삭제
+    const out1 = await call('POST', '/auth/logout', { cookie: cookie1 });
+    assert.equal(out1.status, 200);
+    assert.equal(out1.body.cleanedGuest, true);
 
-    // 6. 게스트 로그아웃 후 /auth/me 는 null, 일반 회원 로그인은 정상 동작 (isGuest: false)
-    const out = await call('POST', '/auth/logout', { cookie: gCookie });
-    assert.equal(out.status, 200);
-    const { cookie: normalCookie } = await signupAndLogin();
-    const normalMe = await call('GET', '/auth/me', { cookie: normalCookie });
-    assert.equal(normalMe.status, 200);
-    assert.equal(normalMe.body.user.isGuest, false);
+    const [[u1]] = await db.query('SELECT COUNT(*) AS cnt FROM `user` WHERE id = ?', [login1.body.user.id]);
+    const [[a1]] = await db.query('SELECT COUNT(*) AS cnt FROM center_application WHERE owner_id = ?', [login1.body.user.id]);
+    const [[r1]] = await db.query('SELECT COUNT(*) AS cnt FROM user_registered_center WHERE user_id = ?', [login1.body.user.id]);
+    assert.equal(u1.cnt, 0);
+    assert.equal(a1.cnt, 0);
+    assert.equal(r1.cnt, 0);
+
+    // 6. 미로그아웃 이탈 게스트 2: 생성 시각이 1시간 초과하면 cleanupExpiredGuestUsers가 자동 삭제
+    await db.query('UPDATE `user` SET joined_at = NOW(3) - INTERVAL 65 MINUTE WHERE id = ?', [login2.body.user.id]);
+    const sweep = await cleanupExpiredGuestUsers(db, { maxAgeMinutes: 60 });
+    assert.ok(sweep.cleaned >= 1);
+    const [[u2]] = await db.query('SELECT COUNT(*) AS cnt FROM `user` WHERE id = ?', [login2.body.user.id]);
+    assert.equal(u2.cnt, 0);
+
+    // 테스트용 시드 센터 정리
+    await db.query('DELETE FROM center WHERE id = ?', [seedCenterId]);
+  });
+
+  test('HTTP EC2 배포(NODE_ENV=production + http://)에서는 Secure 쿠키 미부여, HTTPS에서만 Secure 부여', async () => {
+    const httpApp = createApp({
+      db,
+      config: { isProduction: true, clientUrl: 'http://15.165.63.140', clientOrigins: ['http://15.165.63.140'] },
+      rateLimits: { login: { windowMinutes: 15, limit: 100 }, public: { windowMinutes: 15, limit: 100 } },
+    });
+    const httpServer = await new Promise(resolve => { const s = httpApp.listen(0, () => resolve(s)); });
+    try {
+      const httpRes = await fetch(`http://127.0.0.1:${httpServer.address().port}/api/v1/auth/guest-login`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Origin: 'http://15.165.63.140' },
+        body: '{}',
+      });
+      const httpCookie = httpRes.headers.get('set-cookie') || '';
+      assert.equal(httpRes.status, 200);
+      assert.match(httpCookie, /SameSite=Lax/i);
+      assert.doesNotMatch(httpCookie, /;\s*Secure\b/i, 'HTTP 배포에서는 Secure 플래그 없음');
+      // 생성된 게스트 즉시 정리
+      const c = sessionCookie(httpCookie);
+      await fetch(`http://127.0.0.1:${httpServer.address().port}/api/v1/auth/logout`, {
+        method: 'POST',
+        headers: { Origin: 'http://15.165.63.140', Cookie: c },
+      });
+    } finally {
+      await new Promise(resolve => httpServer.close(resolve));
+    }
+
+    const httpsApp = createApp({
+      db,
+      config: { isProduction: true, clientUrl: 'https://playon.example.com', clientOrigins: ['https://playon.example.com'] },
+      rateLimits: { login: { windowMinutes: 15, limit: 100 }, public: { windowMinutes: 15, limit: 100 } },
+    });
+    const httpsServer = await new Promise(resolve => { const s = httpsApp.listen(0, () => resolve(s)); });
+    try {
+      const httpsRes = await fetch(`http://127.0.0.1:${httpsServer.address().port}/api/v1/auth/guest-login`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Origin: 'https://playon.example.com' },
+        body: '{}',
+      });
+      const httpsCookie = httpsRes.headers.get('set-cookie') || '';
+      assert.equal(httpsRes.status, 200);
+      assert.match(httpsCookie, /;\s*Secure\b/i, 'HTTPS 배포에서는 Secure 플래그 부여');
+      const data = await httpsRes.json();
+      await db.query('DELETE FROM auth_session WHERE user_id = ?', [data.user.id]);
+      await db.query('DELETE FROM `user` WHERE id = ?', [data.user.id]);
+    } finally {
+      await new Promise(resolve => httpsServer.close(resolve));
+    }
   });
 });
 

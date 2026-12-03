@@ -1,4 +1,5 @@
 import { roleOf } from '../Utils/roles.js';
+import { safeRandomUUID } from '../Utils/randomUuid.js';
 export function createGovernanceStore({enabled=false,persistence=null,getCenters=()=>[],getResources=()=>[],getWarnings=()=>[],now=()=>new Date()}={}){
  const saved=enabled?persistence?.read():null,record=value=>value&&typeof value==='object'&&!Array.isArray(value);
  const restorable=saved?.version===1&&Array.isArray(saved.requests)&&saved.requests.every(r=>record(r)&&typeof r.id==='string'&&Array.isArray(r.history))&&Array.isArray(saved.history)&&['content','centers','members'].every(key=>record(saved[key]));
@@ -11,7 +12,7 @@ export function createGovernanceStore({enabled=false,persistence=null,getCenters
  function centerOf(kind,row){return kind==='center'?row:getCenters().find(center=>center.id===row.centerId&&center.binding===row.centerBinding);}
  function requireReason(reason){if(typeof reason!=='string'||!reason.trim())throw new Error('처리 사유를 입력해 주세요.');return reason.trim().slice(0,1000);}
  const contentPolicy=(kind,row)=>{const policy=snapshot.content[`${kind}:${row.id}`]||{};return{...policy,publicVisible:!row.deleted&&!policy.restricted&&(policy.public??(row.visibility?row.visibility==='PUBLIC':row.managementStatus!=='INACTIVE'))};};
- function history(user,action,kind,id,reason){return{id:globalThis.crypto.randomUUID(),actorId:user.id,actorName:user.displayName,action,kind,targetId:id,reason,at:now().toISOString()};}
+ function history(user,action,kind,id,reason){return{id:safeRandomUUID(),actorId:user.id,actorName:user.displayName,action,kind,targetId:id,reason,at:now().toISOString()};}
  return {
   subscribe(fn){listeners.add(fn);return()=>listeners.delete(fn);},getSnapshot:()=>snapshot,getServerSnapshot:()=>initial,
   assertCurrent(){if(persistence?.hasChanged?.(token))throw new Error('다른 탭에서 승인·권한 정보가 변경되었습니다. 새로고침 후 확인해 주세요.');},
@@ -23,7 +24,7 @@ export function createGovernanceStore({enabled=false,persistence=null,getCenters
    if(kind!=='center'&&center.approvalStatus!=='APPROVED')throw new Error('승인된 운영 센터만 공개 변경을 요청할 수 있습니다.');
    if(snapshot.requests.some(r=>r.kind===kind&&r.targetId===id&&['PENDING','HELD'].includes(r.status)))throw new Error('같은 대상의 승인 요청이 이미 대기 중입니다.');
    const policy=kind==='center'?null:contentPolicy(kind,row);if(policy?.restricted)throw new Error('관리자 제한 중에는 공개 변경을 요청할 수 없습니다.');if(policy&&policy.publicVisible===desired)throw new Error('이미 요청한 공개 상태입니다.');
-   const number=Math.max(snapshot.nextNumber||1,...snapshot.requests.map(r=>(r.number||0)+1)),stamp=now().toISOString(),request={id:`approval-${globalThis.crypto.randomUUID()}`,number,kind,targetId:id,targetName:row.name,centerId:center.id,centerName:center.name,centerBinding:center.binding,requesterId:user.id,requesterName:user.displayName||'센터 운영자',reason:requireReason(reason),desiredPublic:kind==='center'?false:desired,basePublic:policy?.publicVisible,status:'PENDING',createdAt:stamp,history:[]};
+   const number=Math.max(snapshot.nextNumber||1,...snapshot.requests.map(r=>(r.number||0)+1)),stamp=now().toISOString(),request={id:`approval-${safeRandomUUID()}`,number,kind,targetId:id,targetName:row.name,centerId:center.id,centerName:center.name,centerBinding:center.binding,requesterId:user.id,requesterName:user.displayName||'센터 운영자',reason:requireReason(reason),desiredPublic:kind==='center'?false:desired,basePublic:policy?.publicVisible,status:'PENDING',createdAt:stamp,history:[]};
    commit({...snapshot,nextNumber:number+1,requests:[...snapshot.requests,request]});return request;
   },
   review(user,id,status,reason=''){

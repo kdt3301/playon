@@ -1,4 +1,5 @@
 import { roleOf } from '../Utils/roles.js';
+import { safeRandomUUID } from '../Utils/randomUuid.js';
 const publicReturn=/^#\/(?:main|support|centers(?:\/[A-Za-z0-9_-]+)?|programs(?:\/[A-Za-z0-9_-]+)?|facilities(?:\/[A-Za-z0-9_-]+)?|schedules)$/;
 const protectedReturn=/^#\/(?:mypage(?:\/profile)?|center-register|operator|admin(?:\/(?:applications|centers|members|notices|inquiries|programs|facilities|content))?|reservations(?:\/[A-Za-z0-9_-]+)?)$/;
 export function createLoginNavigation(storage=null){
@@ -14,4 +15,4 @@ export function createLoginNavigation(storage=null){
 let storage=null;try{storage=globalThis.sessionStorage;}catch{/* 브라우저 저장 차단 */}
 export const loginNavigation=createLoginNavigation(storage);
 let notice=null;const listeners=new Set();
-export const loginNotice={subscribe(fn){listeners.add(fn);return()=>listeners.delete(fn);},getSnapshot:()=>notice,getServerSnapshot:()=>null,show(message){notice={id:globalThis.crypto.randomUUID(),message,type:'success'};listeners.forEach(fn=>fn());},close(){notice=null;listeners.forEach(fn=>fn());}};
+export const loginNotice={subscribe(fn){listeners.add(fn);return()=>listeners.delete(fn);},getSnapshot:()=>notice,getServerSnapshot:()=>null,show(message){notice={id:safeRandomUUID(),message,type:'success'};listeners.forEach(fn=>fn());},close(){notice=null;listeners.forEach(fn=>fn());}};

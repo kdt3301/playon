@@ -1,57 +1,57 @@
 # PLAYON 작업 결과 보고서 (`GEMINI_REPORT.md`)
 
 - **작업 일시**: 2026-12-03
-- **작업 내용**: 스마트폰 세로 화면(`375x812` / `390x844`) QR 코드 접속 시연 대비 **모바일 반응형 UI 최종 점검 및 CSS 개선**
+- **작업 범위**:
+  1. EC2 HTTP 배포 환경(`http://15.165.63.140`, Nginx 리버스 프록시) 오류 3종 수정
+  2. 원클릭 게스트 고유 임시 계정 발급 · 센터/내센터 등록 허용 · 로그아웃 즉시 삭제 & 1시간 자동 정리 스케줄러 구현
+  3. 로그인 화면 엔터 키 실행 시 게스트 로그인 버튼 로딩/버퍼링 분리 및 `<form>` 구조 정리
 
 ---
 
-## 1. 주요 점검 및 수정 사항
+## 1. 로그인 엔터 키 / 게스트 버튼 로딩 분리 수정
 
-### 1) 공통 레이아웃 · 가로 오버플로우(`overflow-x`) · 헤더/게스트 배지
-- **[index.css](file:///c:/Users/User/Desktop/DB_PROJECT_backend/client/src/index.css)**: `html, body`에 `max-width: 100%; overflow-x: clip;`을 적용해 `position: sticky` 헤더를 유지하면서도 페이지 단위 가로 스크롤을 차단했습니다.
-- **[PortalLayout.css](file:///c:/Users/User/Desktop/DB_PROJECT_backend/client/src/Components/PortalLayout.css)**:
-  - `.portal-shell` 가로 클립 보호, `.portal-content`·`.portal-panel` `min-width: 0; max-width: 100%;`, `.portal-page-heading` `flex-wrap: wrap;` 적용.
-  - `.portal-table-wrap`에 `max-width: 100%; -webkit-overflow-scrolling: touch;`를 추가해 넓은 표가 페이지 폭을 밀어내지 않고 내부에서만 부드럽게 스크롤되도록 정리했습니다.
-  - `480px` 이하에서 `.portal-content`·`.portal-panel` 여백과 상단 헤더(`.playon-logo` `108px × 38px`, 햄버거 버튼 `40px × 40px`)를 모바일 폭에 맞게 압축했습니다.
-- **[MemberMenu.css](file:///c:/Users/User/Desktop/DB_PROJECT_backend/client/src/Components/MemberMenu.css)**:
-  - `450px` 이하 상단 헤더의 `.member-guest-badge`와 `.member-mypage-btn` 간격·크기를 조정해 로고·알림·게스트 배지·메뉴 버튼이 겹치지 않도록 정리했습니다.
-  - 모바일 펼침 메뉴(`.portal-mobile-account`) 내 `일반 로그인`·`로그아웃`·`게스트 체험` 버튼의 터치 높이를 `40px` 이상으로 통일했습니다.
-- **[MainPage.css](file:///c:/Users/User/Desktop/DB_PROJECT_backend/client/src/Pages/MainPage/MainPage.css)**: `450px` 이하 대시보드 패널 제목 줄바꿈(`white-space: normal; word-break: keep-all;`), 배너 여백·CTA 폭, 예약 미리보기 줄바꿈을 보강했습니다.
-
-### 2) 센터 찾기 · AI 추천 · 센터 상세 · 센터 등록 · 위치 검색
-- **[AiCenterRecommend.css](file:///c:/Users/User/Desktop/DB_PROJECT_backend/client/src/Components/AiCenterRecommend/AiCenterRecommend.css)**:
-  - 자연어 입력창 `flex: 1 1 320px`가 `375px` 화면에서 가로 넘침을 유발하던 원인을 `flex: 1 1 200px; min-width: 0; width: 100%;`로 수정했습니다.
-  - `640px` 이하에서 `AI 추천 받기` 버튼을 풀폭(`min-height: 44px`), 반경 칩(`1·3·5·10km`) 터치 높이 `36px`, 긴 `예시 질문` 칩을 둥근 카드형(`border-radius: 10px`, 풀폭 자연 줄바꿈)으로 개선했습니다.
-- **[CenterFinderPage.css](file:///c:/Users/User/Desktop/DB_PROJECT_backend/client/src/Pages/CenterFinderPage/CenterFinderPage.css)**: 검색/위치 컨트롤 `min-width: 0`, 결과 정렬·종목 영역 `flex-wrap: wrap`, 모바일 반경 칩(`36px`) 및 카드 액션 버튼(`min-height: 42px`) 터치 영역을 확대했습니다.
-- **[CenterDetailPage.css](file:///c:/Users/User/Desktop/DB_PROJECT_backend/client/src/Pages/CenterDetailPage/CenterDetailPage.css)**: `600px` 이하 지도 높이(`260px`), 운영시간 라벨 폭(`100px`), 공식 홈페이지·시설 예약 버튼 터치 높이를 조정했습니다.
-- **[CenterRegistrationPage.css](file:///c:/Users/User/Desktop/DB_PROJECT_backend/client/src/Pages/CenterRegistrationPage/CenterRegistrationPage.css)** · **[CenterLocationPicker.css](file:///c:/Users/User/Desktop/DB_PROJECT_backend/client/src/Components/CenterLocationPicker/CenterLocationPicker.css)**:
-  - 모바일에서 최상단 `홈페이지 URL` + `AI 분석 시작` 버튼과 주소 검색·제출 버튼을 풀폭(`44px~46px`)으로 정렬하고, 종목 체크박스 라벨 터치 높이(`34px`)와 카카오맵 검색 결과 항목(`min-height: 48px`, `overflow-wrap: anywhere`)을 보강했습니다.
-  - 게스트 프리뷰 완료 모달에 `max-height: 90dvh; overflow-y: auto;` 및 모바일 세로 스택 버튼을 적용했습니다.
-
-### 3) 모달 공통 안정화 (AI 할인표 · AI 일정표 · 운영자 센터 수정 · 일정 상세)
-- **[OperatorDiscounts.css](file:///c:/Users/User/Desktop/DB_PROJECT_backend/client/src/Components/OperatorDiscounts/OperatorDiscounts.css)** · **[OperatorSchedules.css](file:///c:/Users/User/Desktop/DB_PROJECT_backend/client/src/Components/OperatorSchedules/OperatorSchedules.css)** · **[OperatorCenterEditModal.css](file:///c:/Users/User/Desktop/DB_PROJECT_backend/client/src/Components/OperatorCenterEditModal/OperatorCenterEditModal.css)**:
-  - 모든 모달 카드에 `max-height: 90dvh~92dvh; overflow-y: auto; min-width: 0;`을 적용해 모바일 화면 높이를 넘겨도 내부 스크롤로 하단 버튼(`취소`, `확정 및 일괄 저장`)에 항상 접근할 수 있도록 수정했습니다.
-  - 모달 닫기 버튼(`×`)의 터치 영역을 `40px × 40px`으로 확대했습니다.
-  - AI URL 입력창 `flex-basis` 축소(`200px`), `OperatorCenterEditModal` URL+AI 분석 버튼 세로 스택, `.operator-modal-footer` 줄바꿈 및 풀폭 버튼, `.ai-preview-table-wrap` 내부 가로 스크롤을 적용했습니다.
-
-### 4) AI 주간 시간표 · 일정 · 운영자 · 마이페이지 · 할인 섹션
-- **[AiWeeklyTimetable.css](file:///c:/Users/User/Desktop/DB_PROJECT_backend/client/src/Components/AiWeeklyTimetable/AiWeeklyTimetable.css)**: 입력창 `flex: 1 1 300px → 200px`, 선호 요일 버튼 `40px × 40px`, 모바일 예시 문구 칩 풀폭 줄바꿈 및 제출 버튼 `44px` 확대, 추천 카드 내 이동 링크 터치 영역(`36px`) 보강.
-- **[SchedulePage.css](file:///c:/Users/User/Desktop/DB_PROJECT_backend/client/src/Pages/SchedulePage/SchedulePage.css)**: 월 이동 헤더 `flex-wrap: wrap`, 모바일 공식 일정 카드 1열(`1fr`), 일정 상세 모달 `max-height: 90dvh` 및 `40px` 닫기 버튼 적용.
-- **[OperatorPage.css](file:///c:/Users/User/Desktop/DB_PROJECT_backend/client/src/Pages/OperatorPage/OperatorPage.css)**: 모바일 2열 탭 메뉴 줄바꿈(`white-space: normal; min-height: 42px`) 및 센터 카드 하단 6개 액션 버튼 2열 균등 배치.
-- **[MyPage.css](file:///c:/Users/User/Desktop/DB_PROJECT_backend/client/src/Pages/MyPage/MyPage.css)** · **[CenterDiscountSection.css](file:///c:/Users/User/Desktop/DB_PROJECT_backend/client/src/Components/CenterDiscountSection/CenterDiscountSection.css)**: 상단 탭 줄바꿈, 등록 센터 헤더 액션 줄바꿈, 모바일 버튼 터치 높이(`38px~44px`) 보강 및 할인 테이블 컨테이너 `min-width: 0` 보호.
+- **원인**: [useLoginPage.js](file:///c:/Users/User/Desktop/DB_PROJECT_backend/client/src/Hooks/useLoginPage.js)에서 일반 로그인(`submit`)과 게스트 로그인(`loginAsGuest`)이 단일 `pending` 상태를 공유하고 있었고, [LoginPage.jsx](file:///c:/Users/User/Desktop/DB_PROJECT_backend/client/src/Pages/LoginPage/LoginPage.jsx)에서 `새 계정 만들기`와 `원클릭 게스트 체험 로그인` 버튼이 `<form>` 내부에 함께 배치되어 있었습니다. 이로 인해 아이디/비밀번호 입력 후 엔터 키를 눌러 일반 로그인을 실행하면 게스트 로그인 버튼도 함께 `disabled={pending}` 상태가 되면서 `'게스트 체험 준비 중...'` 문구와 `cursor: wait` 버퍼링이 표시되었습니다.
+- **수정 내용**:
+  - [useLoginPage.js](file:///c:/Users/User/Desktop/DB_PROJECT_backend/client/src/Hooks/useLoginPage.js): `isLoginLoading`, `isGuestLoading` 상태로 분리(내부 가드로만 동시 클릭 방지).
+  - [LoginPage.jsx](file:///c:/Users/User/Desktop/DB_PROJECT_backend/client/src/Pages/LoginPage/LoginPage.jsx): `<form onSubmit={submit}>` 내부에는 `이메일`/`비밀번호`/`비밀번호 찾기(type="button")`/`로그인(type="submit")`만 남기고, `새 계정 만들기(type="button")`와 `원클릭 게스트 체험 로그인(type="button")`은 `<form>` 바깥으로 분리했습니다. `로그인` 버튼에만 `disabled={isLoginLoading}`과 `'로그인 중...'`을 표시하고, `원클릭 게스트 체험 로그인` 버튼에는 `disabled={isGuestLoading}`만 연결했습니다.
+  - [LoginPage.css](file:///c:/Users/User/Desktop/DB_PROJECT_backend/client/src/Pages/LoginPage/LoginPage.css): `.login-button:disabled` 스타일 보강.
 
 ---
 
-## 2. 검증 결과
+## 2. EC2 HTTP 배포 오류 3종 수정
 
-| 항목 | 명령어 | 결과 |
+1. **HTTP IP 환경 `crypto.randomUUID is not a function` 해결**
+   - [randomUuid.js](file:///c:/Users/User/Desktop/DB_PROJECT_backend/client/src/Utils/randomUuid.js): `crypto.randomUUID` 미지원 컨텍스트에서 `crypto.getRandomValues` 기반 UUID v4 폴백을 제공하는 `safeRandomUUID()` 유틸 생성.
+   - `client/src` 내 호출부 8곳 전수 교체([useNoticeImages.js](file:///c:/Users/User/Desktop/DB_PROJECT_backend/client/src/Hooks/useNoticeImages.js), [loginNavigation.js](file:///c:/Users/User/Desktop/DB_PROJECT_backend/client/src/Services/loginNavigation.js), [consultationStoreCore.js](file:///c:/Users/User/Desktop/DB_PROJECT_backend/client/src/Services/consultationStoreCore.js), [facilityStoreCore.js](file:///c:/Users/User/Desktop/DB_PROJECT_backend/client/src/Services/facilityStoreCore.js), [governanceStoreCore.js](file:///c:/Users/User/Desktop/DB_PROJECT_backend/client/src/Services/governanceStoreCore.js), [imageStorageCore.js](file:///c:/Users/User/Desktop/DB_PROJECT_backend/client/src/Services/imageStorageCore.js), [noticeStoreCore.js](file:///c:/Users/User/Desktop/DB_PROJECT_backend/client/src/Services/noticeStoreCore.js), [programStoreCore.js](file:///c:/Users/User/Desktop/DB_PROJECT_backend/client/src/Services/programStoreCore.js)).
+2. **Nginx 프록시 뒤 429 오류 해소**
+   - [app.js](file:///c:/Users/User/Desktop/DB_PROJECT_backend/server/src/app.js): `app.set('trust proxy', 1);` 추가.
+   - [auth.js](file:///c:/Users/User/Desktop/DB_PROJECT_backend/server/src/routes/auth.js), [social.js](file:///c:/Users/User/Desktop/DB_PROJECT_backend/server/src/routes/social.js), [passwordReset.js](file:///c:/Users/User/Desktop/DB_PROJECT_backend/server/src/routes/passwordReset.js): 시연 중 동일 Wi-Fi 다수 접속에 대비해 Rate Limiter `limit` 상향(`login: 200`, `public: 300/200`, `social: 200`, `passwordReset: 50`).
+3. **HTTP 배포 환경 쿠키/CORS 문제 해결**
+   - [config.js](file:///c:/Users/User/Desktop/DB_PROJECT_backend/server/src/config.js), [app.js](file:///c:/Users/User/Desktop/DB_PROJECT_backend/server/src/app.js), [sessions.js](file:///c:/Users/User/Desktop/DB_PROJECT_backend/server/src/auth/sessions.js): `CLIENT_URL`이 `https://`로 시작할 때만 `cookieSecure: true`로 설정하고, `http://` 환경에서는 `secure: false`, `sameSite: 'lax'`로 동작하도록 수정. CORS `credentials: true` 및 `clientOrigins`에 `CLIENT_URL` 자동 포함 확인.
+
+---
+
+## 3. 고유 게스트 임시 계정 + 센터/내센터 등록 + 자동 삭제
+
+- **DB 스키마 & 공용 RDS용 마이그레이션**:
+  - [schema.sql](file:///c:/Users/User/Desktop/DB_PROJECT_backend/server/db/schema.sql): `user.is_guest BOOLEAN NOT NULL DEFAULT FALSE` (`ix_user_guest_joined`), `center.created_by VARCHAR(128) NULL` (`fk_center_created_by`) 추가.
+  - [20261203_add_guest_user_and_center_creator.sql](file:///c:/Users/User/Desktop/DB_PROJECT_backend/server/db/migrations/20261203_add_guest_user_and_center_creator.sql): 공용 AWS RDS / 기존 DB 데이터 보존용 `ALTER TABLE` 마이그레이션 SQL 별도 작성.
+- **고유 임시 게스트 발급 & 권한 조정**:
+  - [sessions.js](file:///c:/Users/User/Desktop/DB_PROJECT_backend/server/src/auth/sessions.js), [userDto.js](file:///c:/Users/User/Desktop/DB_PROJECT_backend/server/src/auth/userDto.js): `POST /api/v1/auth/guest-login` 시 매번 `guest-<UUID>` 임시 계정을 DB에 생성하고 `auth_session` 쿠키 발급.
+  - [middleware.js](file:///c:/Users/User/Desktop/DB_PROJECT_backend/server/src/auth/middleware.js), [centers.js](file:///c:/Users/User/Desktop/DB_PROJECT_backend/server/src/routes/centers.js): 게스트의 이용 센터 등록(`/me/registered-centers`)·내 센터 등록 신청(`/center-applications`)·본인 예약·이미지 업로드 허용, 민감 기능(`/admin/*`, `PATCH /me`, 승인요청, 공용 센터 수정 등)은 `403 GUEST_RESTRICTED` 차단 유지. 승인 시 `center.created_by`에 신청자 `owner_id` 저장.
+- **즉시 삭제 & 1시간 후 자동 정리 스케줄러**:
+  - [guestCleanupService.js](file:///c:/Users/User/Desktop/DB_PROJECT_backend/server/src/services/guestCleanupService.js): `cleanupGuestUser(db, userId)`가 단일 트랜잭션에서 게스트가 만든 센터·프로그램·시설·상담·예약·찜(`user_registered_center`)·신청·이미지·세션 및 임시 `user`를 FK 순서대로 삭제하고, 커밋 후 로컬 `/uploads/` 파일까지 정리.
+  - [auth.js](file:///c:/Users/User/Desktop/DB_PROJECT_backend/server/src/routes/auth.js), [server.js](file:///c:/Users/User/Desktop/DB_PROJECT_backend/server/src/server.js): `POST /auth/logout` 시 게스트면 즉시 삭제 실행, 서버 기동 시 15분 간격으로 1시간 경과 게스트를 정리하는 `startGuestCleanupScheduler` 등록.
+- **프론트엔드 UX & 상태 초기화**:
+  - [PortalLayout.jsx](file:///c:/Users/User/Desktop/DB_PROJECT_backend/client/src/Components/PortalLayout.jsx), [MyPage.jsx](file:///c:/Users/User/Desktop/DB_PROJECT_backend/client/src/Pages/MyPage/MyPage.jsx), [CenterRegistrationPage.jsx](file:///c:/Users/User/Desktop/DB_PROJECT_backend/client/src/Pages/CenterRegistrationPage/CenterRegistrationPage.jsx), [MemberProfile.jsx](file:///c:/Users/User/Desktop/DB_PROJECT_backend/client/src/Components/MemberProfile/MemberProfile.jsx), [MemberMenu.jsx](file:///c:/Users/User/Desktop/DB_PROJECT_backend/client/src/Components/MemberMenu.jsx), [serverCenters.js](file:///c:/Users/User/Desktop/DB_PROJECT_backend/client/src/Services/serverCenters.js): 상단/마이페이지/등록 화면에 게스트 체험·자동 삭제 안내 문구 표시, 내 신청 내역 노출 허용, 회원정보 변경 제한 유지, `beforeunload` 미사용(F5 유지), 로그아웃 시 `serverCenters` 및 `centerApplicationStore` 재조회·초기화 적용.
+
+---
+
+## 4. 검증 결과
+
+| 검증 항목 | 결과 | 비고 |
 |---|---|---|
-| 프론트엔드 Lint | `npm.cmd --prefix client run lint` (`eslint .`) | 통과 (오류 0건) |
-| 프론트엔드 Build | `npm.cmd --prefix client run build` (`vite build`) | 통과 (`836ms`) |
-| 실제 모바일 브라우저 렌더링 | 미수행 | 정적 CSS 전수 점검·수정 및 빌드 검증만 수행 (실기기/모바일 에뮬레이터 확인은 별도 진행 필요) |
-
----
-
-## 3. 문서 현행화
-- [CLIENT_PLAN.md](file:///c:/Users/User/Desktop/DB_PROJECT_backend/CLIENT_PLAN.md) 진행 이력 및 최종 현행화 일자 업데이트 완료.
-- 기존 데스크톱 디자인·로그인 화면·API·DB 스키마·시드 데이터는 변경하지 않았습니다.
+| 프론트엔드 Lint (`npm.cmd --prefix client run lint`) | 통과 (오류 0건) | 마지막 수정 후 재실행 완료 |
+| 프론트엔드 Build (`npm.cmd --prefix client run build`) | 통과 (`1.05s`) | 마지막 수정 후 재실행 완료 |
+| 로컬 Docker DB 재구축 (`down -v && up -d --wait`) | 통과 (`Healthy`) | `schema.sql` + `seeds/00~08` 적재 확인 (AWS RDS 무변경) |
+| 백엔드 통합 테스트 (`app`, `auth`, `centers`, `passwordReset`, `social`) | **67/67 통과** | 고유 게스트 발급·센터/내센터 등록·민감 차단·로그아웃 즉시 삭제·1시간 만료 정리·HTTP/HTTPS 쿠키 분기 포함 (단, 로그인 화면 `Enter` 키 UI 동작은 정적 빌드까지 검증, 실제 브라우저 테스트는 미수행) |

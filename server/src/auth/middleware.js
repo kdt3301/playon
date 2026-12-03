@@ -1,13 +1,8 @@
 import { errors, HttpError } from '../errors.js';
-import { findSession, readGuestSession, touchSession, SESSION_COOKIE } from './sessions.js';
+import { findSession, touchSession, SESSION_COOKIE } from './sessions.js';
 
-export const GUEST_CENTER_PREVIEW_RESPONSE = Object.freeze({
-  previewOnly: true,
-  isGuestPreview: true,
-  message: '게스트 체험 모드에서는 센터 정보가 실제 저장되지 않습니다.',
-});
-
-// 모든 요청: 일반 세션 쿠키 → 서명된 게스트 체험 쿠키 순으로 확인해 req.user 를 채웁니다 (없으면 null).
+// 모든 요청: httpOnly 세션 쿠키로 DB 세션을 조회해 req.user 를 채웁니다 (없으면 null).
+// 원클릭 게스트도 고유 임시 회원(user.is_guest = TRUE) + auth_session 으로 동일하게 인증합니다.
 export function loadSession({ db, idleMinutes }) {
   return async (req, res, next) => {
     req.user = null;
@@ -21,8 +16,6 @@ export function loadSession({ db, idleMinutes }) {
           return next();
         }
       }
-      const guest = readGuestSession(req);
-      if (guest) req.user = guest;
       next();
     } catch (error) {
       next(error);
@@ -31,28 +24,33 @@ export function loadSession({ db, idleMinutes }) {
 }
 
 const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
-const CENTER_MUTATION_PATHS = [
+
+// 게스트 체험 계정에게 허용되는 쓰기 경로 (본인 임시 데이터만 생성·해제되며 로그아웃/1시간 만료 시 자동 삭제)
+const GUEST_ALLOWED_WRITE_PATHS = [
+  /^\/auth(?:\/.*)?$/,
+  /^\/ai(?:\/.*)?$/,
+  /^\/me\/registered-centers(?:\/[^/]+)?$/,
   /^\/center-applications(?:\/.*)?$/,
-  /^\/centers(?:\/.*)?$/,
-  /^\/approval-requests(?:\/.*)?$/,
+  /^\/images(?:\/[^/]+)?$/,
+  /^\/programs\/[^/]+\/(?:applications|consultations)$/,
+  /^\/program-applications\/[^/]+\/cancel$/,
+  /^\/facilities\/[^/]+\/reservations$/,
+  /^\/facility-reservations\/[^/]+(?:\/cancel)?$/,
+  /^\/consultations\/[^/]+\/(?:cancel|confirm)$/,
 ];
 
-// 게스트 체험 모드 DB 쓰기 원천 차단 미들웨어:
-// - 인증(/auth/*)과 읽기 전용 AI 분석(/ai/*)은 허용
-// - 센터 등록·수정·삭제 계열은 DB에 쓰지 않고 200 previewOnly 응답 반환
-// - 그 외 모든 DB 변경 요청은 403으로 차단해 DB 오염 방지
+// 게스트 민감 기능 차단 미들웨어:
+// - 센터 등록(/me/registered-centers), 내 센터 등록 신청(/center-applications), AI 분석, 본인 임시 예약·이미지 업로드는 허용
+// - 관리자 심사·운영 조치(/admin/*), 회원정보 변경(PATCH /me), 공지·문의·승인요청·공용 센터 정보 수정 등은 403 차단 유지
 export function guardGuestWrites(req, res, next) {
   if (!req.user?.isGuest || SAFE_METHODS.has(req.method)) return next();
   const p = req.path || '';
-  if (p.startsWith('/auth/') || p.startsWith('/ai/')) return next();
-  if (CENTER_MUTATION_PATHS.some(re => re.test(p))) {
-    return res.status(200).json(GUEST_CENTER_PREVIEW_RESPONSE);
-  }
+  if (GUEST_ALLOWED_WRITE_PATHS.some(re => re.test(p))) return next();
   return next(
     new HttpError(
       403,
-      'GUEST_PREVIEW_ONLY',
-      '게스트 체험 모드에서는 데이터를 저장할 수 없습니다. 일반 회원으로 로그인해 이용해 주세요.',
+      'GUEST_RESTRICTED',
+      '게스트 체험 모드에서는 사용할 수 없는 기능입니다. 일반 회원으로 로그인해 이용해 주세요.',
     ),
   );
 }

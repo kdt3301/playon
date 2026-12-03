@@ -16,7 +16,7 @@ export function toUserDto(row) {
     phone: row.phone ?? null,
     birthDate: row.birth_date ?? null,
     role: row.role,
-    isGuest: Boolean(row.isGuest),
+    isGuest: Boolean(row.is_guest ?? row.isGuest),
     joinedAt: row.joined_at instanceof Date ? koreaDate(row.joined_at) : row.joined_at,
     accountStatus: row.account_status,
   };

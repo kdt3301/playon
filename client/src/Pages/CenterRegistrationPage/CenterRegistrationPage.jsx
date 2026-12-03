@@ -30,7 +30,7 @@ const BLUR_CHECK_FIELDS = new Set(['contact', 'websiteUrl', 'weekdayHours', 'wee
 const HOURS_FIELDS = new Set(['weekdayHours', 'weekendHours']);
 
 export default function CenterRegistrationPage() {
-  const { user, isGuest } = useSession();
+  const { user } = useSession();
   return (
     <PortalLayout active="centers">
       <main className="portal-content center-registration">
@@ -41,7 +41,7 @@ export default function CenterRegistrationPage() {
         <div className="portal-page-heading"><h1>내 센터 등록 신청</h1></div>
         <MemberAccess allowOperator>
           <RegistrationForm />
-          {!isGuest && <MyCenterApplications />}
+          <MyCenterApplications />
         </MemberAccess>
       </main>
     </PortalLayout>
@@ -117,7 +117,7 @@ function RegistrationForm() {
       {isGuest && (
         <div className="center-guest-banner" role="status">
           <strong>게스트 체험 모드</strong>
-          <span>게스트 체험 모드입니다. 입력 및 AI 자동 채우기를 체험할 수 있으며, 실제 DB에는 저장되지 않습니다.</span>
+          <span>게스트 체험 모드입니다. 센터·내센터 등록이 가능하며, 로그아웃 시 등록한 데이터는 자동 삭제됩니다.</span>
         </div>
       )}
       <section className="center-url-ai-box" aria-label="홈페이지 URL 기반 AI 자동 입력">

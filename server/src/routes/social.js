@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { Router } from 'express';
 import { withTransaction } from '../db.js';
 import { errors, HttpError } from '../errors.js';
-import { startLoginSession } from '../auth/sessions.js';
+import { isSecureCookie, startLoginSession } from '../auth/sessions.js';
 import { providerLabel, SOCIAL_PROVIDERS } from '../auth/social/providers.js';
 import { limiter } from './auth.js';
 
@@ -22,8 +22,8 @@ const TEN_MINUTES = 10 * 60 * 1000;
 
 export function socialRouter({ db, config, social, rateLimits = {} }) {
   const router = Router();
-  const socialLimit = limiter(rateLimits.social || { windowMinutes: 15, limit: 60 });
-  const stateCookie = { httpOnly: true, sameSite: 'lax', secure: config.isProduction, path: COOKIE_PATH, signed: true, maxAge: TEN_MINUTES };
+  const socialLimit = limiter(rateLimits.social || { windowMinutes: 15, limit: 200 });
+  const stateCookie = { httpOnly: true, sameSite: 'lax', secure: isSecureCookie(config), path: COOKIE_PATH, signed: true, maxAge: TEN_MINUTES };
 
   // 프론트(해시 라우팅)로 돌려보내기. 예: http://localhost:5173/#/login?socialError=CANCELLED
   function toClient(res, hashPath, params = {}) {

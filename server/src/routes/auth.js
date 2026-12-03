@@ -15,6 +15,7 @@ import {
 } from '../auth/sessions.js';
 import { toUserDto } from '../auth/userDto.js';
 import { validateLogin, validateSignup, validUsername } from '../auth/validation.js';
+import { cleanupGuestUser } from '../services/guestCleanupService.js';
 
 const LOGIN_FAILED = '이메일 또는 비밀번호가 올바르지 않습니다.';
 
@@ -38,8 +39,9 @@ function duplicateFieldErrors(error) {
 
 export function authRouter({ db, config, rateLimits = {} }) {
   const router = Router();
-  const loginLimit = limiter(rateLimits.login || { windowMinutes: 15, limit: 10 });
-  const publicLimit = limiter(rateLimits.public || { windowMinutes: 15, limit: 60 });
+  // 시연 시 같은 Wi-Fi에서 다수 동시 접속해도 429가 발생하지 않도록 허용 횟수를 넉넉히 설정
+  const loginLimit = limiter(rateLimits.login || { windowMinutes: 15, limit: 200 });
+  const publicLimit = limiter(rateLimits.public || { windowMinutes: 15, limit: 300 });
 
   // API-07 아이디 중복 확인
   router.get('/username-availability', publicLimit, async (req, res) => {
@@ -103,7 +105,7 @@ export function authRouter({ db, config, rateLimits = {} }) {
     if (Object.keys(fieldErrors).length) throw errors.validation(fieldErrors);
 
     const [rows] = await db.execute(
-      'SELECT * FROM `user` WHERE LOWER(TRIM(email)) = ? AND deleted_at IS NULL',
+      'SELECT * FROM `user` WHERE LOWER(TRIM(email)) = ? AND deleted_at IS NULL AND is_guest = FALSE',
       [values.email],
     );
     const user = rows[0];
@@ -114,26 +116,32 @@ export function authRouter({ db, config, rateLimits = {} }) {
     if (user.account_status === 'RESTRICTED') throw new HttpError(403, 'ACCOUNT_RESTRICTED', '이용이 제한된 계정입니다.');
 
     if (req.cookies?.[GUEST_COOKIE] || req.signedCookies?.[GUEST_COOKIE]) {
-      clearGuestCookie(res, config.isProduction);
+      clearGuestCookie(res, config);
     }
     await startLoginSession({ db, req, res, config, userId: user.id });
     res.json({ user: toUserDto(user) });
   });
 
-  // 원클릭 게스트 체험 로그인: DB 쓰기 없이 서명된 게스트 쿠키 발급 (isGuest: true)
+  // 원클릭 게스트 체험 로그인: 요청마다 고유 임시 게스트 계정을 생성해 세션 쿠키 발급 (isGuest: true)
   router.post('/guest-login', publicLimit, async (req, res) => {
     const guestUser = await startGuestSession({ db, req, res, config });
     res.json({ user: toUserDto(guestUser) });
   });
 
-  // API-02 로그아웃: 세션이 없어도 성공 (여러 번 눌러도 같은 결과)
+  // API-02 로그아웃: 세션이 없어도 성공. 임시 게스트라면 연관 데이터와 계정을 즉시 삭제합니다.
   router.post('/logout', async (req, res) => {
-    if (req.sessionToken) await revokeSession(db, req.sessionToken);
-    res.clearCookie(SESSION_COOKIE, sessionCookieOptions(config.isProduction));
-    if (req.cookies?.[GUEST_COOKIE] || req.signedCookies?.[GUEST_COOKIE]) {
-      clearGuestCookie(res, config.isProduction);
+    let cleanedGuest = false;
+    if (req.user?.isGuest) {
+      const result = await cleanupGuestUser(db, req.user.id);
+      cleanedGuest = Boolean(result.deleted);
+    } else if (req.sessionToken) {
+      await revokeSession(db, req.sessionToken);
     }
-    res.json({ success: true });
+    res.clearCookie(SESSION_COOKIE, sessionCookieOptions(config));
+    if (req.cookies?.[GUEST_COOKIE] || req.signedCookies?.[GUEST_COOKIE]) {
+      clearGuestCookie(res, config);
+    }
+    res.json({ success: true, cleanedGuest });
   });
 
   // API-03 현재 사용자: 비로그인이면 { user: null } (프론트 세션 어댑터 규칙)

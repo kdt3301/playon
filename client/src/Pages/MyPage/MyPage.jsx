@@ -97,13 +97,18 @@ function MemberDashboard({ initialView = 'activity' }) {
         </div>
       ) : (
         <>
+          {session.isGuest && (
+            <p className="my-page-notice" role="status">
+              게스트 체험 모드입니다. 센터·내센터 등록이 가능하며, 로그아웃 시 등록한 데이터는 자동 삭제됩니다.
+            </p>
+          )}
           <section className="portal-panel my-profile">
             <div className="my-avatar"><PortalIcon name="user" /></div>
             <div>
-              <p>{roleLabel(session.user)}</p>
+              <p>{session.isGuest ? '게스트 체험 회원' : roleLabel(session.user)}</p>
               <h2>{session.user.displayName}님</h2>
             </div>
-            <a className="portal-button" href="#/mypage/profile">회원정보 관리</a>
+            {!session.isGuest && <a className="portal-button" href="#/mypage/profile">회원정보 관리</a>}
           </section>
 
           <section className="portal-panel my-registered-centers">

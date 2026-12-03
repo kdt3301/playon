@@ -40,11 +40,20 @@ const DEFAULT_CONFIG = {
 
 // 앱 생성과 서버 실행(server.js)을 분리해 테스트에서 DB를 주입할 수 있게 합니다.
 export function createApp({ db, config: overrides = {}, rateLimits, social, mailer, aiParser, aiRecommender, aiScheduler } = {}) {
-  const config = { ...DEFAULT_CONFIG, ...overrides };
+  const merged = { ...DEFAULT_CONFIG, ...overrides };
+  const clientUrl = String(merged.clientUrl || 'http://localhost:5173').trim().replace(/\/+$/, '');
+  const config = {
+    ...merged,
+    clientUrl,
+    cookieSecure: overrides.cookieSecure !== undefined
+      ? Boolean(overrides.cookieSecure)
+      : clientUrl.toLowerCase().startsWith('https://'),
+  };
   const mailSender = mailer || createMailer(config.mail); // 테스트에서는 가짜 메일 발송기를 주입
   const socialClient = social || createSocialClient({ settings: config.social });
   const app = express();
 
+  app.set('trust proxy', 1); // Nginx 리버스 프록시 뒤에서 실제 클라이언트 IP 인식
   app.disable('x-powered-by');
   app.use(helmet());
   app.use(cors({

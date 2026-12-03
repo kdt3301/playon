@@ -67,8 +67,8 @@ export function createServerCenterStore() {
     }
   }
 
-  // 센터 승인·운영 중지·삭제 승인 또는 센터 정보 수정이 성공하면 공개 센터 목록도 다시 불러옵니다.
-  const CENTER_CHANGES = [[/^\/(admin\/(center-applications|centers|approval-requests)|centers)\//, ['centers']]];
+  // 센터 승인·운영 중지·삭제 승인, 센터 정보 수정 또는 로그아웃(게스트 정리) 후 공개 센터 목록을 다시 불러옵니다.
+  const CENTER_CHANGES = [[/^\/(admin\/(center-applications|centers|approval-requests)|centers\/|auth\/logout$)/, ['centers']]];
   dataRevision.subscribe(change => { if (started && affectedLists(change?.path, CENTER_CHANGES, []).length) void load(); });
 
   return {

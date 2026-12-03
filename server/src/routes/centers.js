@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { Router } from 'express';
 import { withTransaction } from '../db.js';
 import { errors, HttpError } from '../errors.js';
-import { GUEST_CENTER_PREVIEW_RESPONSE, requireRole } from '../auth/middleware.js';
+import { requireRole } from '../auth/middleware.js';
 import { pageParams, writeAudit } from '../audit.js';
 import { toApplicationDto, toCenterDto, toCenterFacilitySummaryDto, toManagedCenterDto } from '../centers/dto.js';
 import {
@@ -243,7 +243,6 @@ export function centersRouter({ db }) {
 
   // ── 운영자·관리자: 센터 기본 정보 수정 (중복 차단·홈페이지 URL 포함) ──
   async function handleUpdateCenter(req, res) {
-    if (req.user?.isGuest) return res.status(200).json(GUEST_CENTER_PREVIEW_RESPONSE);
     const centerId = req.params.id;
     await withTransaction(db, async connection => {
       const [[existing]] = await connection.query(
@@ -306,7 +305,6 @@ export function centersRouter({ db }) {
 
   // ── 회원: 센터 등록 신청 ─────────────────────────────────────────
   router.post('/center-applications', requireRole('USER', 'CENTER_OPERATOR'), async (req, res) => {
-    if (req.user?.isGuest) return res.status(200).json(GUEST_CENTER_PREVIEW_RESPONSE);
     const { values, errors: fieldErrors } = validateCenterApplication(req.body);
     if (Object.keys(fieldErrors).length) throw errors.validation(fieldErrors);
 
@@ -385,10 +383,10 @@ export function centersRouter({ db }) {
         centerId = randomUUID();
         await connection.query(
           `INSERT INTO center (id, name, region, address, detail_address, latitude, longitude, description, facilities_info,
-                               operating_hours, weekday_hours, weekend_hours, holidays, website_url, representative_image_id, static_map_image_id)
+                               operating_hours, weekday_hours, weekend_hours, holidays, website_url, representative_image_id, static_map_image_id, created_by)
            SELECT ?, proposed_name, proposed_region, proposed_address, proposed_detail_address, proposed_latitude, proposed_longitude,
                   proposed_description, proposed_facilities_info, proposed_operating_hours, proposed_weekday_hours,
-                  proposed_weekend_hours, proposed_holidays, proposed_website_url, representative_image_id, static_map_image_id
+                  proposed_weekend_hours, proposed_holidays, proposed_website_url, representative_image_id, static_map_image_id, owner_id
              FROM center_application WHERE id = ?`,
           [centerId, app.id],
         );

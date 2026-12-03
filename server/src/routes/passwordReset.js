@@ -36,9 +36,9 @@ async function findToken(connection, token, { lock = false } = {}) {
 
 export function passwordResetRouter({ db, config, mailer, rateLimits = {} }) {
   const router = Router();
-  // 메일 요청은 더 엄격하게 (같은 IP 15분에 5번)
-  const requestLimit = limiter(rateLimits.passwordReset || { windowMinutes: 15, limit: 5 });
-  const publicLimit = limiter(rateLimits.public || { windowMinutes: 15, limit: 60 });
+  // 시연 Wi-Fi 동시 접속 대응: 15분당 허용 횟수를 넉넉히 설정
+  const requestLimit = limiter(rateLimits.passwordReset || { windowMinutes: 15, limit: 50 });
+  const publicLimit = limiter(rateLimits.public || { windowMinutes: 15, limit: 200 });
   const minutes = config.passwordResetMinutes || 30;
   const linkFor = token => `${config.clientUrl}/#/reset-password?token=${encodeURIComponent(token)}`;
 
@@ -48,7 +48,7 @@ export function passwordResetRouter({ db, config, mailer, rateLimits = {} }) {
 
     // 정상 계정 + 비밀번호가 있는 계정에만 발송. 그 밖의 경우도 응답은 똑같이 202
     const [[user]] = await db.query(
-      "SELECT id, email, display_name, password_hash FROM `user` WHERE email = ? AND deleted_at IS NULL AND account_status = 'ACTIVE'",
+      "SELECT id, email, display_name, password_hash FROM `user` WHERE email = ? AND deleted_at IS NULL AND account_status = 'ACTIVE' AND is_guest = FALSE",
       [email],
     );
     let mail = null;
@@ -98,7 +98,7 @@ export function passwordResetRouter({ db, config, mailer, rateLimits = {} }) {
       // 모든 기기 로그아웃 (사용자 결정)
       await connection.query('UPDATE auth_session SET revoked_at = NOW(3) WHERE user_id = ? AND revoked_at IS NULL', [user.id]);
     });
-    res.clearCookie(SESSION_COOKIE, sessionCookieOptions(config.isProduction));
+    res.clearCookie(SESSION_COOKIE, sessionCookieOptions(config));
     res.json({ reset: true });
   });
 

@@ -12,6 +12,7 @@ import { createFacilityDomain } from './facilityStoreCore.js';
 import { normalizeFacilityReservation,validateFacility } from '../Utils/facilities.js';
 import { dateWeekday } from '../Utils/facilities.js';
 import { validDate } from '../Utils/programs.js';
+import { safeRandomUUID } from '../Utils/randomUuid.js';
 // 하나의 개발용 저장소: 프로그램/신청/시설 예약은 서버가 아닌 이 상태를 함께 구독합니다.
 export function createProgramStore({enabled=false,getCenters=()=>[],seedEnrollments=[],seedFacilities=[],seedFacilityCatalog=[],legacyFacilityLinks={},persistence=null,createImage=()=>null,releaseImage=()=>{},now=()=>new Date(),contentPolicy=null,autoMigrateNumbers=true}) {
  const restored=enabled?persistence?.read():null;
@@ -72,7 +73,7 @@ export function createProgramStore({enabled=false,getCenters=()=>[],seedEnrollme
  function makeEnrollment(user,id){
    member(user);const source=programs.find(item=>item.id===id),row=source&&view(source);if(!row||!row.canApply)throw new Error(row?.applicationStatus||'신청할 수 없는 프로그램입니다.');
    if(active(id).some(item=>item.memberId===user.id))throw new Error('이미 신청한 프로그램입니다.');
-   const application={id:`enrollment-${globalThis.crypto.randomUUID()}`,memberId:user.id,programId:id,programName:row.name,centerId:row.centerId,centerName:row.centerName,date:row.firstSessionDate,time:`${row.startTime} ~ ${row.endTime}`,appliedAt:now().toISOString(),status:'신청 완료',isMock:true,isLegacyFixture:false};
+   const application={id:`enrollment-${safeRandomUUID()}`,memberId:user.id,programId:id,programName:row.name,centerId:row.centerId,centerName:row.centerName,date:row.firstSessionDate,time:`${row.startTime} ~ ${row.endTime}`,appliedAt:now().toISOString(),status:'신청 완료',isMock:true,isLegacyFixture:false};
    application.displayNumber=allocateNumber('C');application.fee=row.fee;const normalized=normalizeEnrollment(application);return normalized;
   }
  const consultationDomain=createConsultationDomain({getRows:()=>consultations,getProgram:id=>{const row=programs.find(item=>item.id===id);return row&&view(row);},getOwnedCenters:ownedCenters,requireMember:member,requireOwner:operator,hasEnrollment:(user,id)=>active(id).some(row=>row.memberId===user.id),makeEnrollment,now,allocateNumber,commit(rows,enrollment){consultations=rows;if(enrollment)enrollments=[...enrollments,enrollment];publish();}});
@@ -101,7 +102,7 @@ export function createProgramStore({enabled=false,getCenters=()=>[],seedEnrollme
    const fields=['name','centerId','sport','description','startDate','endDate','startTime','endTime','applicationStart','applicationEnd'];
    const data=Object.fromEntries(fields.map(key=>[key,values[key].trim()]));
    const imageUrl=file?createImage(file):previous?.imageUrl||null;
-   const row={...previous,...data,visibility:previous?.visibility||(previous?(managedStatus(previous)==='INACTIVE'?'PRIVATE':'PUBLIC'):options.initialVisibility||'PUBLIC'),applicationType:applicationType(values),managementStatus:managedStatus(values),lastEditedBy:user.id,lastEditedRole:roleOf(user),changeHistory:[...(previous?.changeHistory||[]),{actorId:user.id,role:roleOf(user),at:now().toISOString(),changes:programChanges(previous,values)}],id:previous?.id||`program-${globalThis.crypto.randomUUID()}`,centerBinding:center.binding,centerName:center.name,weekdays:[...new Set(values.weekdays)],fee:Number(values.fee),capacity:Number(values.capacity),imageUrl,imageId:file?imageId:previous?.imageId||null,imageName:file?.name||previous?.imageName,deleted:false,updatedAt:now().toISOString(),createdAt:previous?.createdAt||now().toISOString()};
+   const row={...previous,...data,visibility:previous?.visibility||(previous?(managedStatus(previous)==='INACTIVE'?'PRIVATE':'PUBLIC'):options.initialVisibility||'PUBLIC'),applicationType:applicationType(values),managementStatus:managedStatus(values),lastEditedBy:user.id,lastEditedRole:roleOf(user),changeHistory:[...(previous?.changeHistory||[]),{actorId:user.id,role:roleOf(user),at:now().toISOString(),changes:programChanges(previous,values)}],id:previous?.id||`program-${safeRandomUUID()}`,centerBinding:center.binding,centerName:center.name,weekdays:[...new Set(values.weekdays)],fee:Number(values.fee),capacity:Number(values.capacity),imageUrl,imageId:file?imageId:previous?.imageId||null,imageName:file?.name||previous?.imageName,deleted:false,updatedAt:now().toISOString(),createdAt:previous?.createdAt||now().toISOString()};
    programs=previous?programs.map(item=>item.id===id?row:item):[...programs,row];
    publish();if(file&&previous?.imageUrl)releaseImage(previous.imageUrl);return view(row);
   },

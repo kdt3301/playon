@@ -16,18 +16,27 @@ function toPort(name, value) {
 export function loadConfig(env = process.env) {
   const sslCaPath = env.DB_SSL_CA || '';
   const nodeEnv = env.NODE_ENV || 'development';
+  // 소셜 로그인 후 돌려보낼 프론트 주소 (해시 라우팅: CLIENT_URL/#/main 등)
+  const clientUrl = (env.CLIENT_URL || 'http://localhost:5173').trim().replace(/\/+$/, '');
+  // 쉼표로 여러 개 지정 가능. 예: http://localhost:5173,http://15.165.63.140,https://playon.example.com
+  const rawOrigins = (env.CLIENT_ORIGIN || clientUrl || 'http://localhost:5173')
+    .split(',')
+    .map(s => s.trim().replace(/\/+$/, ''))
+    .filter(Boolean);
+  const clientOrigins = [...new Set([...rawOrigins, clientUrl].filter(Boolean))];
+  // HTTP(예: EC2 IP 배포) 환경에서 브라우저가 쿠키를 거부하지 않도록 CLIENT_URL이 https://일 때만 secure: true
+  const cookieSecure = clientUrl.toLowerCase().startsWith('https://');
   return Object.freeze({
     nodeEnv,
     isProduction: nodeEnv === 'production',
+    cookieSecure,
     port: toPort('PORT', env.PORT || '4000'),
     // 세션: 브라우저를 닫으면 끝나는 쿠키 + 서버 유휴 만료(분)
     sessionIdleMinutes: Number(env.SESSION_IDLE_MINUTES || 120),
     // 회원가입 시 기록하는 약관/개인정보 동의 문서 버전
     termsVersion: env.TERMS_VERSION || '2026-11-01',
-    // 쉼표로 여러 개 지정 가능. 예: http://localhost:5173,https://playon.example.com
-    clientOrigins: (env.CLIENT_ORIGIN || 'http://localhost:5173').split(',').map(s => s.trim()).filter(Boolean),
-    // 소셜 로그인 후 돌려보낼 프론트 주소 (해시 라우팅: CLIENT_URL/#/main 등)
-    clientUrl: (env.CLIENT_URL || 'http://localhost:5173').replace(/\/+$/, ''),
+    clientOrigins,
+    clientUrl,
     // 서명 쿠키(OAuth state, 소셜 가입 대기 정보) 위변조 방지용 비밀 값
     cookieSecret: required('COOKIE_SECRET', env),
     // 비밀번호 재설정 메일 (SMTP). SMTP_HOST 가 비어 있으면 메일 대신 서버 콘솔에 링크를 출력합니다 (개발·시연용)

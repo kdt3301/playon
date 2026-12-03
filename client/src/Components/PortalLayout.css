@@ -2,6 +2,9 @@
 .portal-shell a { color: inherit; text-decoration: none; }
 .portal-shell > .portal-header,.portal-shell > .portal-footer { flex-shrink: 0; }
 .portal-main { flex: 1; min-width: 0; width: 100%; }
+.portal-guest-strip { background: #eff9dc; border-bottom: 1px solid #cde2a5; color: #1f4c1c; font-size: 13px; line-height: 1.5; }
+.portal-guest-strip-inner { max-width: 1440px; margin: 0 auto; padding: 9px 32px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.portal-guest-strip-badge { display: inline-flex; align-items: center; padding: 2px 9px; border-radius: 999px; background: #2c6e31; color: #fff; font-size: 11px; font-weight: 800; flex-shrink: 0; }
 .portal-shell a:focus-visible { outline: 3px solid #9dcd00; outline-offset: 4px; border-radius: 4px; }
 .portal-shell .portal-header { position: static; display: flex; align-items: center; justify-content: space-between; gap: 24px; height: 88px; padding: 0 3.5%; background: #002b20; color: #fff; }
 .portal-header .playon-logo { width: 210px; height: 54px; margin: 0; flex-shrink: 0; }
@@ -95,6 +98,7 @@
   .portal-mobile-account a span { overflow-wrap: anywhere; }
 }
 @media (max-width: 480px) {
+  .portal-guest-strip-inner { padding: 8px 12px; font-size: 12px; }
   .portal-content { padding: 16px 12px; }
   .portal-panel { padding: 16px 14px; border-radius: 14px; }
   .portal-page-heading { margin-bottom: 16px; gap: 10px; }

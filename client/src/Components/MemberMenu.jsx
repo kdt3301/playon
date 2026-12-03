@@ -4,6 +4,7 @@ import { memberDestination, roleOf } from '../Utils/roles.js';
 import { loginNotice } from '../Services/loginNavigation.js';
 import { guestLogin } from '../Services/authApi.js';
 import { sessionStore } from '../Services/sessionStore.js';
+import { centerApplicationStore } from '../Services/centerApplicationApi.js';
 import { MOCK_MODE } from '../Services/apiClient.js';
 import './MemberMenu.css';
 
@@ -16,6 +17,7 @@ export default function MemberMenu({ user, logout }) {
     setError('');
     try {
       await logout();
+      void centerApplicationStore.reload?.();
       loginNotice.close();
       window.location.hash = nextHash;
       window.scrollTo(0, 0);
@@ -71,6 +73,10 @@ export default function MemberMenu({ user, logout }) {
     return (
       <div className="member-menu is-guest">
         <span className="member-guest-badge" role="status">게스트 체험</span>
+        <a className="member-mypage-btn" href={destination.href} aria-label="마이페이지" title="마이페이지">
+          <PortalIcon name="user" />
+          <span>마이페이지</span>
+        </a>
         <button
           type="button"
           className="member-guest-switch-btn"

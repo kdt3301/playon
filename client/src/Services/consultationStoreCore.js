@@ -1,5 +1,6 @@
 import { roleOf } from '../Utils/roles.js';
 import { applicationType,activeConsultation,validateConsultation } from '../Utils/consultations.js';
+import { safeRandomUUID } from '../Utils/randomUuid.js';
 // Mock checks improve UX only. Server must verify identity, ownership and capacity atomically.
 export function createConsultationDomain({getRows,getProgram,getOwnedCenters,requireMember,requireOwner,hasEnrollment,makeEnrollment,commit,now,allocateNumber=()=>undefined}){
  const memberView=row=>{const {memo,history,...visible}=row;void memo;void history;return {...visible};};
@@ -14,7 +15,7 @@ export function createConsultationDomain({getRows,getProgram,getOwnedCenters,req
    requireMember(user);const program=getProgram(id);if(!program||applicationType(program)!=='consultation'||!program.canApply)throw new Error('상담 신청 가능한 프로그램이 아닙니다.');
    if(hasEnrollment(user,id)||getRows().some(row=>row.memberId===user.id&&row.programId===id&&activeConsultation(row)))throw new Error('이미 신청한 수강 또는 활성 상담이 있습니다.');
    const errors=validateConsultation(values);if(Object.keys(errors).length)throw new Error(Object.values(errors)[0]);
-   const stamp=now().toISOString(),row={id:`consultation-${globalThis.crypto.randomUUID()}`,programId:id,centerId:program.centerId,centerBinding:program.centerBinding,programName:program.name,centerName:program.centerName,memberId:user.id,memberName:user.displayName||'회원',contact:values.contact.trim(),consultationMethod:values.consultationMethod,preferredContactTime:(values.preferredContactTime||'').trim(),message:(values.message||'').trim(),status:'상담 접수',consentedAt:stamp,createdAt:stamp,updatedAt:stamp,confirmedApplicationId:null,memo:'',history:[{status:'상담 접수',at:stamp}],isMock:true};
+   const stamp=now().toISOString(),row={id:`consultation-${safeRandomUUID()}`,programId:id,centerId:program.centerId,centerBinding:program.centerBinding,programName:program.name,centerName:program.centerName,memberId:user.id,memberName:user.displayName||'회원',contact:values.contact.trim(),consultationMethod:values.consultationMethod,preferredContactTime:(values.preferredContactTime||'').trim(),message:(values.message||'').trim(),status:'상담 접수',consentedAt:stamp,createdAt:stamp,updatedAt:stamp,confirmedApplicationId:null,memo:'',history:[{status:'상담 접수',at:stamp}],isMock:true};
    row.displayNumber=allocateNumber('S');commit([...getRows(),row]);return memberView(row);
   },
   updateConsultation(user,id,{status,memo}={}){

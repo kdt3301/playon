@@ -28,14 +28,15 @@ function socialErrorMessage(hash) {
 // 로그인 화면의 상태와 이벤트 처리만 담당합니다. (화면 마크업은 LoginPage.jsx 그대로)
 export default function useLoginPage() {
   const [message, setMessage] = useState(() => socialErrorMessage(window.location.hash));
-  const [pending, setPending] = useState(false);
+  const [isLoginLoading, setIsLoginLoading] = useState(false);
+  const [isGuestLoading, setIsGuestLoading] = useState(false);
 
   async function submit(event) {
     event.preventDefault();
-    if (pending) return;
+    if (isLoginLoading || isGuestLoading) return;
     const form = new FormData(event.currentTarget);
     setMessage('');
-    setPending(true);
+    setIsLoginLoading(true);
     try {
       await login({ email: String(form.get('email') || ''), password: String(form.get('password') || '') });
       await sessionStore.refresh();
@@ -46,13 +47,13 @@ export default function useLoginPage() {
       window.scrollTo(0, 0);
     } catch (error) {
       setMessage(error.message);
-    } finally { setPending(false); }
+    } finally { setIsLoginLoading(false); }
   }
 
   async function loginAsGuest() {
-    if (pending) return;
+    if (isLoginLoading || isGuestLoading) return;
     setMessage('');
-    setPending(true);
+    setIsGuestLoading(true);
     try {
       await guestLogin();
       await sessionStore.refresh();
@@ -64,7 +65,7 @@ export default function useLoginPage() {
     } catch (error) {
       setMessage(error.message || '게스트 체험 로그인을 처리하지 못했습니다.');
     } finally {
-      setPending(false);
+      setIsGuestLoading(false);
     }
   }
 
@@ -73,5 +74,12 @@ export default function useLoginPage() {
     window.scrollTo(0, 0);
   }
 
-  return { message, pending, submit, loginAsGuest, findPassword };
+  return {
+    message,
+    isLoginLoading,
+    isGuestLoading,
+    submit,
+    loginAsGuest,
+    findPassword,
+  };
 }
