@@ -1,4 +1,4 @@
-﻿import useLoginPage from '../../Hooks/useLoginPage.js';
+import useLoginPage from '../../Hooks/useLoginPage.js';
 import PlayonLogo from '../../Components/PlayonLogo.jsx';
 import SocialLoginButtons from '../../Components/Auth/SocialLoginButtons.jsx';
 import './LoginPage.css';
@@ -7,7 +7,7 @@ function Icon({ mail }) {
   return <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{mail ? <><rect x="3" y="5" width="18" height="14" rx="2" /><path d="m4 7 8 6 8-6" /></> : <><rect x="5" y="10" width="14" height="11" rx="2" /><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3" /></>}</svg>;
 }
 export default function LoginPage({ onSignup }) {
-  const { message, submit, findPassword } = useLoginPage();
+  const { message, pending, submit, loginAsGuest, findPassword } = useLoginPage();
   return <main className="login-page">
     <div className="arc arc-top" aria-hidden="true" /><div className="arc arc-bottom" aria-hidden="true" />
     <header><PlayonLogo light /></header>
@@ -19,9 +19,12 @@ export default function LoginPage({ onSignup }) {
           <label htmlFor="email">이메일</label><div className="input-wrap"><Icon mail /><input id="email" name="email" type="email" placeholder="you@example.com" autoComplete="email" required /></div>
           <div className="password-label"><label htmlFor="password">비밀번호</label><button className="text-button" type="button" onClick={findPassword}>비밀번호 찾기</button></div>
           <div className="input-wrap"><Icon /><input id="password" name="password" type="password" placeholder="비밀번호를 입력하세요" autoComplete="current-password" required /></div>
-          <button className="login-button" type="submit">로그인<span aria-hidden="true">→</span></button>
+          <button className="login-button" type="submit" disabled={pending}>로그인<span aria-hidden="true">→</span></button>
           <div className="divider"><span>또는</span></div>
-          <button className="signup-button" type="button" onClick={onSignup}>새 계정 만들기</button>
+          <button className="signup-button" type="button" onClick={onSignup} disabled={pending}>새 계정 만들기</button>
+          <button className="guest-login-button" type="button" onClick={() => void loginAsGuest()} disabled={pending}>
+            {pending ? '게스트 체험 준비 중...' : '원클릭 게스트 체험 로그인'}
+          </button>
           {message && <p className="form-message" role="status">{message}</p>}
         </form>
         <SocialLoginButtons />

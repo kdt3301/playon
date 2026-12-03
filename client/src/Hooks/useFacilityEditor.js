@@ -5,8 +5,11 @@ import { saveFacility } from '../Services/facilityApi.js';
 import useToast from './useToast.js';
 import useApiAction from './useApiAction.js';
 import useUploadImage from './useUploadImage.js';
-export default function useFacilityEditor(facility,centers,onSaved){
- const [values,setValues]=useState(()=>({...emptyFacility,...facility,centerId:facility?.centerId||centers[0]?.id||'',weekdays:facility?.weekdays||[],maxCapacity:facility?.maxCapacity??'',managementStatus:facility?.managementStatus==='INACTIVE'?'ACTIVE':facility?.managementStatus||'ACTIVE',location:facility?.location||''})),[errors,setErrors]=useState({});
+import { editableStatus } from '../Utils/programs.js';
+export default function useFacilityEditor(facility,centers,onSaved,defaultCenterId=''){
+ const initialCenterId=facility?.centerId||(centers.some(row=>row.id===defaultCenterId)?defaultCenterId:centers[0]?.id||'');
+ const initialVisibility=facility?.visibility||(facility?(facility.publicVisible?'PUBLIC':'PRIVATE'):'PUBLIC');
+ const [values,setValues]=useState(()=>({...emptyFacility,...facility,centerId:initialCenterId,visibility:initialVisibility,weekdays:facility?.weekdays||[],maxCapacity:facility?.maxCapacity??'',managementStatus:editableStatus(facility,'bookingControl'),location:facility?.location||''})),[errors,setErrors]=useState({});
  const toast=useToast(),action=useApiAction(),image=useUploadImage(facility,toast.show);
  function change(event){const {name,value,checked}=event.target;setValues(previous=>({...previous,[name]:name==='weekdays'?(checked?[...previous.weekdays,Number(value)]:previous.weekdays.filter(day=>day!==Number(value))):value}));setErrors(previous=>({...previous,[name]:undefined}));}
  function choose(event){if(image.choose(event))setErrors(previous=>({...previous,image:undefined}));}

@@ -1,4 +1,5 @@
-﻿import { useEffect, useRef, useState } from 'react';
+﻿import { MOCK_MODE } from '../Services/apiClient.js';
+import { useEffect, useRef, useState } from 'react';
 import { validatePasswordResetToken, resetPassword } from '../Services/accountRecoveryApi.js';
 import { readResetToken, validateNewPassword } from '../Utils/accountRecovery.js';
 export default function useResetPassword() {
@@ -59,5 +60,5 @@ export default function useResetPassword() {
       if (request === version.current.generation) { setValues({ password: '', confirmation: '' }); lock.current = false; setPending(false); }
     }
   }
-  return { tokenStatus, simulated, values, errors, message, pending, change, submit, preview: () => { if (import.meta.env.DEV) { setSimulated(true); setMessage(''); } } };
+  return { tokenStatus, simulated, values, errors, message, pending, change, submit, preview: () => { if (MOCK_MODE) { setSimulated(true); setMessage(''); } } };
 }

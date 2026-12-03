@@ -15,11 +15,37 @@ function toPort(name, value) {
 
 export function loadConfig(env = process.env) {
   const sslCaPath = env.DB_SSL_CA || '';
+  const nodeEnv = env.NODE_ENV || 'development';
   return Object.freeze({
-    nodeEnv: env.NODE_ENV || 'development',
+    nodeEnv,
+    isProduction: nodeEnv === 'production',
     port: toPort('PORT', env.PORT || '4000'),
+    // 세션: 브라우저를 닫으면 끝나는 쿠키 + 서버 유휴 만료(분)
+    sessionIdleMinutes: Number(env.SESSION_IDLE_MINUTES || 120),
+    // 회원가입 시 기록하는 약관/개인정보 동의 문서 버전
+    termsVersion: env.TERMS_VERSION || '2026-11-01',
     // 쉼표로 여러 개 지정 가능. 예: http://localhost:5173,https://playon.example.com
     clientOrigins: (env.CLIENT_ORIGIN || 'http://localhost:5173').split(',').map(s => s.trim()).filter(Boolean),
+    // 소셜 로그인 후 돌려보낼 프론트 주소 (해시 라우팅: CLIENT_URL/#/main 등)
+    clientUrl: (env.CLIENT_URL || 'http://localhost:5173').replace(/\/+$/, ''),
+    // 서명 쿠키(OAuth state, 소셜 가입 대기 정보) 위변조 방지용 비밀 값
+    cookieSecret: required('COOKIE_SECRET', env),
+    // 비밀번호 재설정 메일 (SMTP). SMTP_HOST 가 비어 있으면 메일 대신 서버 콘솔에 링크를 출력합니다 (개발·시연용)
+    mail: Object.freeze({
+      host: env.SMTP_HOST || '', port: Number(env.SMTP_PORT || 587), secure: env.SMTP_SECURE === 'true',
+      user: env.SMTP_USER || '', pass: env.SMTP_PASS || '', from: env.MAIL_FROM || env.SMTP_USER || '',
+    }),
+    // 재설정 링크 유효 시간(분). 사용자 결정: 30분
+    passwordResetMinutes: Number(env.PASSWORD_RESET_MINUTES || 30),
+    social: Object.freeze({
+      kakao: Object.freeze({ clientId: env.KAKAO_REST_API_KEY || '', clientSecret: env.KAKAO_CLIENT_SECRET || '', redirectUri: env.KAKAO_REDIRECT_URI || '' }),
+      google: Object.freeze({ clientId: env.GOOGLE_CLIENT_ID || '', clientSecret: env.GOOGLE_CLIENT_SECRET || '', redirectUri: env.GOOGLE_REDIRECT_URI || '' }),
+    }),
+    gemini: Object.freeze({
+      apiKey: (env.GEMINI_API_KEY || '').trim(),
+      model: (env.GEMINI_MODEL || 'gemini-3.5-flash-lite').trim() || 'gemini-3.5-flash-lite',
+      useVertexAi: env.GEMINI_USE_VERTEXAI === 'true',
+    }),
     db: Object.freeze({
       host: required('DB_HOST', env),
       port: toPort('DB_PORT', env.DB_PORT || '3306'),

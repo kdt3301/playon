@@ -8,3 +8,6 @@ Thumbs.db
 .env.*
 !.env.example
 *.pem
+
+# 팀 리뷰용 계정 비밀번호 (팀원에게 따로 전달)
+REVIEW_ACCOUNTS.md

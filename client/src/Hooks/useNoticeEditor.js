@@ -1,9 +1,10 @@
-﻿import { useState } from 'react';
+import { useState } from 'react';
 import useApiAction from './useApiAction.js';
 import { createNotice, updateNotice } from '../Services/noticeApi.js';
 import useToast from './useToast.js';
 import useNoticeImages from './useNoticeImages.js';
 import { focusFirstInvalid } from '../Utils/formFeedback.js';
+import { MOCK_MODE } from '../Services/apiClient.js';
 export default function useNoticeEditor(notice) {
   const toast=useToast();
   const attachments=useNoticeImages(notice?.images||[],toast.show);
@@ -23,9 +24,11 @@ export default function useNoticeEditor(notice) {
     setErrors(next);
     if (Object.keys(next).length) {toast.show(focusFirstInvalid(event.currentTarget,next));return;}
     // TODO: 서버가 관리자 권한을 검증하고 작성자 및 작성일을 결정해야 합니다.
-    const result=await action.run(notice ? updateNotice : createNotice, { id: notice?.id, ...values,images:attachments.images });
+    const result=await action.run(notice ? updateNotice : createNotice, { id: notice?.id, version: notice?.version, ...values,images:attachments.images });
     if(result?.isMock){attachments.acceptSaved(result.images);toast.show('개발용 공지사항에 반영했습니다. 이미지는 서버에 업로드되지 않았습니다.','success');}
-    if(!notice && result?.isMock && result.id)window.location.assign(`#/notices/${encodeURIComponent(result.id)}`);
+    // 서버 모드 (5-5): 저장된 첨부 이미지(서버 주소)로 바꾸고, 작성·수정 모두 상세 화면으로 이동
+    if(!MOCK_MODE&&result?.id){attachments.acceptSaved(result.images);toast.show('공지사항을 저장했습니다.','success');}
+    if((result?.isMock || !MOCK_MODE) && result?.id)window.location.assign(`#/notices/${encodeURIComponent(result.id)}`);
   }
   return { values, errors, change, submit, ...action,toast,attachments };
 }

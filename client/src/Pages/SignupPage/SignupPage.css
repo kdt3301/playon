@@ -1,4 +1,4 @@
-﻿/* 로그인 공통 배경과 브랜드 스타일을 계승하며 회원가입 영역에만 적용합니다. */
+/* 로그인 공통 배경과 브랜드 스타일을 계승하며 회원가입 영역에만 적용합니다. */
 .signup-page { overflow: clip; }
 .signup-page .login-layout { padding-top: 125px; padding-bottom: 50px; }
 .signup-card { padding-top: 24px; padding-bottom: 24px; }
@@ -11,12 +11,15 @@
 .signup-card label { font-size: 13px; }
 .signup-card input { font-size: 14px; }
 .required-mark { color: #6d9200; }
-.check-username { flex-shrink: 0; padding: 0 12px; border: 1px solid #94a99a; border-radius: 8px; background: transparent; color: #204e36; font-size: 13px; font-weight: 700; }
-.check-username:hover { background: #e0eadc; }
-.signup-card button:disabled { opacity: .6; cursor: wait; }
-.field-help, .field-error { margin: 5px 0 0; font-size: 12px; line-height: 1.6; }
+.verify-email { flex-shrink: 0; min-width: 102px; padding: 0 12px; border: 1px solid #94a99a; border-radius: 8px; background: transparent; color: #204e36; font-size: 13px; font-weight: 700; cursor: pointer; transition: background .15s, border-color .15s, color .15s; }
+.verify-email:hover:not(:disabled) { background: #e0eadc; }
+.verify-email.is-verified { border-color: #79a61e; background: #eaf6d3; color: #365c14; cursor: default; opacity: 1; }
+.signup-card button:disabled:not(.is-verified) { opacity: .6; cursor: not-allowed; }
+.field-help, .field-error, .field-success { margin: 5px 0 0; font-size: 12px; line-height: 1.6; }
 .field-help { color: #63716a; }
+.field-success { color: #366517; font-weight: 600; }
 .field-error { color: #ac2d24; }
+.signup-submit-hint { text-align: center; margin-top: 8px; }
 .signup-card .input-wrap:has(input[aria-invalid='true']) { border-color: #ac2d24; }
 .signup-consents { padding: 14px 0 0; margin: 8px 0 0; border: 0; border-top: 1px solid #cfd8cc; }
 .signup-consents legend { padding: 0 8px 0 0; font-size: 13px; font-weight: 700; }
@@ -27,7 +30,7 @@
 .login-return { text-align: center; font-size: 13px; color: #63716a; margin: 18px 0 0; }
 .login-return .text-button { margin-left: 8px; }
 @media (max-width: 800px) { .signup-page .login-layout { padding-top: 115px; padding-bottom: 30px; } }
-@media (max-width: 380px) { .check-username { padding-inline: 9px; font-size: 12px; } }
+@media (max-width: 380px) { .verify-email { min-width: 88px; padding-inline: 9px; font-size: 12px; } }
 
 /* 동의 문구의 기존 표시를 유지하며 키보드로 정책 링크에 접근할 수 있게 합니다. */
 .signup-consents .signup-policy-link { color: inherit; text-decoration: none; }

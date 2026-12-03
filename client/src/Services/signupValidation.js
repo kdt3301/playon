@@ -1,16 +1,28 @@
-﻿// 서버와 무관한 프론트엔드 입력 검증입니다. 서버에서도 동일한 검증이 필요합니다.
+// 서버와 무관한 프론트엔드 입력 검증입니다. 서버에서도 동일한 검증이 필요합니다.
 export const initialSignupValues = {
-  name: '', username: '', email: '', password: '', confirmPassword: '',
-  phone: '', birthDate: '', terms: false, privacy: false,
+  name: '',
+  email: '',
+  password: '',
+  confirmPassword: '',
+  phone: '',
+  birthDate: '',
+  terms: false,
+  privacy: false,
 };
 
-export function validateSignup(values, today = new Date()) {
-  const errors = {};
-  if (!values.name.trim()) errors.name = '이름을 입력해 주세요.';
-  if (!/^[a-zA-Z][a-zA-Z0-9_]{3,19}$/.test(values.username)) {
-    errors.username = '영문으로 시작하는 4~20자의 영문, 숫자, 밑줄을 입력해 주세요.';
+export function validateEmail(email) {
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(email || '').trim())) {
+    return '올바른 이메일 주소를 입력해 주세요.';
   }
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(values.email.trim())) errors.email = '올바른 이메일 주소를 입력해 주세요.';
+  return '';
+}
+
+export function validateSignup(values, today = new Date(), { emailVerified = true } = {}) {
+  const errors = {};
+  if (!values.name.trim()) errors.name = '닉네임(이름)을 입력해 주세요.';
+  const emailError = validateEmail(values.email);
+  if (emailError) errors.email = emailError;
+  else if (!emailVerified) errors.email = '이메일 인증을 먼저 완료해 주세요.';
   if (values.password.length < 8) errors.password = '비밀번호는 8자 이상 입력해 주세요.';
   if (!values.confirmPassword) errors.confirmPassword = '비밀번호를 한 번 더 입력해 주세요.';
   else if (values.password !== values.confirmPassword) errors.confirmPassword = '비밀번호가 일치하지 않습니다.';

@@ -48,3 +48,9 @@ export function validateProgram(values,file,previous=null,imageAction='keep') {
 }
 export function comparePopular(a,b){return b.applicantCount-a.applicantCount||b.lastApplicationAt.localeCompare(a.lastApplicationAt)||(a.id<b.id?-1:a.id>b.id?1:0);}
 export const programSchedule=program=>`운영 기간 ${program.startDate} ~ ${program.endDate} · ${[...program.weekdays].sort().map(day=>weekdayNames[day]).join('·')} ${program.startTime} ~ ${program.endTime}`;
+// 폼의 "모집 상태"(정상/중단) 초기값. 서버는 비공개 항목의 managementStatus 를 'INACTIVE' 로 주므로,
+// 실제 모집 제어 값(recruitmentControl, 시설은 bookingControl)이 있으면 그것을 씁니다. 없으면(Mock) 기존 규칙.
+export function editableStatus(row,controlField){
+ if(row?.[controlField]==='ACTIVE'||row?.[controlField]==='PAUSED')return row[controlField];
+ return row?.managementStatus==='INACTIVE'?'ACTIVE':row?.managementStatus||'ACTIVE';
+}

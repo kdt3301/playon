@@ -1,3 +1,4 @@
+import { MOCK_MODE } from '../Services/apiClient.js';
 import { useState } from 'react';
 import useSession from '../Hooks/useSession.js';
 import { loginNavigation,loginNotice } from '../Services/loginNavigation.js';
@@ -7,7 +8,7 @@ export default function MockLoginControl() {
   const { loginMock, loginMockAdmin,loginMockOperator } = useSession();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState('');
-  if (!import.meta.env.DEV) return null;
+  if (!MOCK_MODE) return null;
   async function enter(admin=false,operator=false) {
     setPending(true); setError('');
     try { await (operator?loginMockOperator():admin?loginMockAdmin():loginMock());const current=sessionStore.getSnapshot();if(!current.user||current.source!=='mock')throw new Error('로그인 상태를 확인하지 못했습니다. 다시 시도해 주세요.');loginNotice.show('계정이 선택되었습니다.');window.location.hash=loginNavigation.consume(current.user);window.scrollTo(0,0); }

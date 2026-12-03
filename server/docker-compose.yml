@@ -1,8 +1,9 @@
-# 로컬 개발용 MySQL (AWS RDS 연결 전까지 사용)
-# 처음 실행할 때만 db/schema.sql 이 자동 적용됩니다. 스키마를 다시 적용하려면: npm run db:reset
+# 로컬 개발용 MySQL 8.4 (AWS RDS와 같은 버전)
+# 처음 실행할 때만 db/schema.sql(29개 테이블) → db/seeds/00_seed_base.sql → 01_~08_ 권역별 시드가 자동 적용됩니다.
+# 상세 실행 순서는 db/EXECUTION_ORDER.md 를 참고하세요. 스키마를 처음부터 다시 적용하려면: npm run db:reset
 services:
   mysql:
-    image: mysql:8.0
+    image: mysql:8.4
     container_name: playon-mysql
     restart: unless-stopped
     ports:
@@ -19,9 +20,18 @@ services:
       - --default-time-zone=+00:00
     volumes:
       - playon-mysql-data:/var/lib/mysql
-      - ./db/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+      - ./db/schema.sql:/docker-entrypoint-initdb.d/00-schema.sql:ro
+      - ./db/seeds/00_seed_base.sql:/docker-entrypoint-initdb.d/01-seed-base.sql:ro
+      - ./db/seeds/01_seed_seoul_central.sql:/docker-entrypoint-initdb.d/02-seed-seoul-central.sql:ro
+      - ./db/seeds/02_seed_seoul_gdc.sql:/docker-entrypoint-initdb.d/03-seed-seoul-gdc.sql:ro
+      - ./db/seeds/03_seed_seoul_northeast1.sql:/docker-entrypoint-initdb.d/04-seed-seoul-northeast1.sql:ro
+      - ./db/seeds/04_seed_seoul_northeast2.sql:/docker-entrypoint-initdb.d/05-seed-seoul-northeast2.sql:ro
+      - ./db/seeds/05_seed_seoul_northwest.sql:/docker-entrypoint-initdb.d/06-seed-seoul-northwest.sql:ro
+      - ./db/seeds/06_seed_seoul_southeast.sql:/docker-entrypoint-initdb.d/07-seed-seoul-southeast.sql:ro
+      - ./db/seeds/07_seed_seoul_southwest.sql:/docker-entrypoint-initdb.d/08-seed-seoul-southwest.sql:ro
+      - ./db/seeds/08_seed_anyang.sql:/docker-entrypoint-initdb.d/09-seed-anyang.sql:ro
     healthcheck:
-      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p$$MYSQL_ROOT_PASSWORD --silent"]
+      test: [ "CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p$$MYSQL_ROOT_PASSWORD --silent" ]
       interval: 5s
       timeout: 3s
       retries: 30

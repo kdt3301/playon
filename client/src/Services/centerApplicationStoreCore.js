@@ -16,7 +16,7 @@ export function createCenterApplicationStore({ seedCenters, enabled = false, all
   }
   const listeners = new Set();
   function publicCenter(row) {
-    return { id: row.id, name: row.name, region: row.region, address: row.address, detailAddress: row.detailAddress, latitude: row.latitude, longitude: row.longitude, sports: row.sports, operatingHours: row.operatingHours, weekdayHours: row.weekdayHours, weekendHours: row.weekendHours, holidays: row.holidays, staticMapImage: row.staticMapImage, staticMapAddress: row.staticMapAddress, description: row.description, image: row.image, approvalStatus: row.approvalStatus, status: '등록 승인', isMock: true, referencePlace: row.latitude === null ? '좌표 확인 전' : '신청 주소 확인 위치' };
+    return { id: row.id, name: row.name, region: row.region, address: row.address, detailAddress: row.detailAddress || '', contact: row.contact || '', latitude: row.latitude, longitude: row.longitude, sports: row.sports || [], operatingHours: row.operatingHours, weekdayHours: row.weekdayHours || '', weekendHours: row.weekendHours || '', holidays: row.holidays || '', staticMapImage: row.staticMapImage, staticMapAddress: row.staticMapAddress, description: row.description || '', facilities: row.facilities || '', image: row.image, approvalStatus: row.approvalStatus, status: '등록 승인', isMock: true, referencePlace: row.latitude === null ? '좌표 확인 전' : '신청 주소 확인 위치' };
   }
   function governed(row){const policy=centerPolicy(row.id);return {...row,softDeleted:policy.deleted===true,governanceReason:policy.reason||'',approvalStatus:policy.deleted||policy.suspended===true?'SUSPENDED':policy.suspended===false&&row.approvalStatus==='SUSPENDED'?'APPROVED':row.approvalStatus};}
   const buildSnapshot = () => ({ applications, managedCenters:[...seed,...applications.filter(row=>['APPROVED','SUSPENDED'].includes(row.approvalStatus)).map(publicCenter)].map(governed), approvedCenters: [...seed,...applications.filter(row=>['APPROVED','SUSPENDED'].includes(row.approvalStatus)).map(publicCenter)].map(governed).filter(row=>row.approvalStatus==='APPROVED'&&!row.softDeleted), storageError:persistence?.getError() || '' });
@@ -35,12 +35,13 @@ export function createCenterApplicationStore({ seedCenters, enabled = false, all
     refreshPolicy(){snapshot=buildSnapshot();listeners.forEach(listener=>listener());},
     getSnapshot: () => snapshot,
     getServerSnapshot: () => initial,
-    submit({ user, values, image, coordinates, staticMapImage = null }) {
+    submit({ user, values, image = null, coordinates, staticMapImage = null }) {
       requireMockMember(user);
-      if (Object.keys(validateCenterApplication(values, image, staticMapImage)).length) throw new Error('입력 항목을 다시 확인해 주세요.');
+      if (Object.keys(validateCenterApplication(values, image, staticMapImage, coordinates)).length) throw new Error('입력 항목을 다시 확인해 주세요.');
       if (applications.some(row => row.ownerId === user.id && row.name === values.name.trim() && row.address === values.address.trim() && row.approvalStatus !== 'REJECTED')) throw new Error('같은 이름과 주소로 제출한 신청 내역이 있습니다.');
       const verified = coordinates?.address === values.address.trim() && isValidPosition(coordinates);
-      const row = { ...Object.fromEntries(Object.entries(values).map(([key,value]) => [key,typeof value === 'string' ? value.trim() : Array.isArray(value) ? [...value] : value])), id:`application-${++counter}`, ownerId:user.id, region:values.address.trim().split(/\s+/).slice(0,3).join(' '), latitude:verified ? coordinates.latitude : null, longitude:verified ? coordinates.longitude : null, image:createImage(image), imageName:image.name, approvalStatus:'PENDING', rejectionReason:'', submittedAt:new Date().toISOString(), isMock:true };
+      if (!verified) throw new Error('지도 검색으로 실제 위치를 선택해 주세요.');
+      const row = { ...Object.fromEntries(Object.entries(values).map(([key,value]) => [key,typeof value === 'string' ? value.trim() : Array.isArray(value) ? [...value] : value])), id:`application-${++counter}`, ownerId:user.id, region:values.address.trim().split(/\s+/).slice(0,3).join(' '), latitude:verified ? coordinates.latitude : null, longitude:verified ? coordinates.longitude : null, image:image ? createImage(image) : null, imageName:image?.name || null, approvalStatus:'PENDING', rejectionReason:'', submittedAt:new Date().toISOString(), isMock:true };
       row.staticMapImage = staticMapImage ? createImage(staticMapImage) : null;
       row.staticMapAddress = staticMapImage ? row.address : null;
       applications = [...applications,row]; publish(); return row;

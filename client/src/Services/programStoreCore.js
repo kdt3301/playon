@@ -51,7 +51,7 @@ export function createProgramStore({enabled=false,getCenters=()=>[],seedEnrollme
  function migrateNumbers(){if(!enabled)return;try{if(restoredCollectionsInvalid){persistenceToken=undefined;throw new Error('일부 기존 기록을 확인하지 못해 번호 변환을 중단했습니다.');}const next=migrateReservationNumbers({enrollments,facilities,consultations,numberCounters});if(next.changed){({enrollments,facilities,consultations,numberCounters}=next);publish();initial=snapshot;}}catch(error){externalChange=error.message;refresh();initial=snapshot;}}
  if(autoMigrateNumbers)migrateNumbers();
  function allocateNumber(kind){const next=nextReservationNumber(kind,now(),numberCounters,[...enrollments,...facilities,...consultations]);numberCounters=next.counters;return next.number;}
- function member(user){if(!enabled||!user?.isMock||!user.id||roleOf(user)!=='USER')throw new Error('개발용 일반 회원 로그인에서만 신청·예약을 관리할 수 있습니다.');}
+ function member(user){if(!enabled||!user?.isMock||!user.id||!['USER','CENTER_OPERATOR'].includes(roleOf(user)))throw new Error('개발용 일반 회원 또는 센터 운영자 로그인에서만 신청·예약을 관리할 수 있습니다.');}
  function operator(user,centerId,binding){
   if(!enabled||!user?.isMock||!['USER','CENTER_OPERATOR','ADMIN'].includes(roleOf(user)))throw new Error('센터 운영자 권한이 필요합니다.');
   const center=getCenters().find(row=>row.id===centerId&&(row.ownerId===user.id||roleOf(user)==='ADMIN')&&(row.approvalStatus==='APPROVED'||roleOf(user)==='ADMIN'&&binding&&row.approvalStatus==='SUSPENDED')&&(!binding||row.binding===binding));

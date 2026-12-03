@@ -4,7 +4,7 @@ import { createApp } from './app.js';
 
 const config = loadConfig();
 const db = createPool(config.db);
-const app = createApp({ db, clientOrigins: config.clientOrigins });
+const app = createApp({ db, config });
 
 const server = app.listen(config.port, () => {
   console.log(`PLAYON API 서버 실행: http://localhost:${config.port} (${config.nodeEnv})`);

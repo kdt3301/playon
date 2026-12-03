@@ -7,7 +7,7 @@ export function createSessionStore({ loadSession, endSession, allowMock = false,
   let version = 0;
   const listeners = new Set();
   function publish(next) { snapshot = next; listeners.forEach(listener => listener()); }
-  function setUser(user, source) { if(user&&source==='mock'&&roleOf(user)==='USER'){const profile=loadProfile(user.id);if(Object.keys(profile).length)user={...user,...profile};} if(user&&source==='mock'&&isRestricted(user.id))throw new Error('이용 제한된 계정입니다.'); if(allowMock)mockPersistence?.write(user&&source==='mock'?roleOf(user):null);publish({ status: 'success', user, data: user, error: null, source: user ? source : null }); }
+  function setUser(user, source) { if(user&&source==='mock'&&['USER','CENTER_OPERATOR'].includes(roleOf(user))){const profile=loadProfile(user.id);if(Object.keys(profile).length)user={...user,...profile};} if(user&&source==='mock'&&isRestricted(user.id))throw new Error('이용 제한된 계정입니다.'); if(allowMock)mockPersistence?.write(user&&source==='mock'?roleOf(user):null);publish({ status: 'success', user, data: user, error: null, source: user ? source : null }); }
   async function refresh() {
     started = true;
     const request = ++version;
@@ -46,7 +46,7 @@ export function createSessionStore({ loadSession, endSession, allowMock = false,
       if(roleOf(user)!=='CENTER_OPERATOR'||!user.isMock)throw new Error('운영자 테스트 계정이 올바르지 않습니다.');
       if(request===version)setUser(user,'mock');
     },
-    updateMockProfile(values){if(!allowMock||snapshot.source!=='mock'||roleOf(snapshot.user)!=='USER'||!saveProfile||isRestricted(snapshot.user.id))throw new Error('현재 회원의 정보만 수정할 수 있습니다.');const profile=saveProfile(snapshot.user.id,values);setUser({...snapshot.user,...profile},'mock');return snapshot.user;},
+    updateMockProfile(values){if(!allowMock||snapshot.source!=='mock'||!['USER','CENTER_OPERATOR'].includes(roleOf(snapshot.user))||!saveProfile||isRestricted(snapshot.user.id))throw new Error('현재 회원의 정보만 수정할 수 있습니다.');const profile=saveProfile(snapshot.user.id,values);setUser({...snapshot.user,...profile},'mock');return snapshot.user;},
     async logout() {
       const request = ++version;
       if(allowMock)mockPersistence?.write(null);

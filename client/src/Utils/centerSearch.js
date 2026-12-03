@@ -1,4 +1,4 @@
-﻿export function isValidPosition(position) {
+export function isValidPosition(position) {
   return Boolean(position && Number.isFinite(position.latitude) && Number.isFinite(position.longitude)
     && Math.abs(position.latitude) <= 90 && Math.abs(position.longitude) <= 180);
 }
@@ -13,15 +13,17 @@ export function distanceKm(from, to) {
 }
 
 export const centerSports=centers=>[...new Set(centers.flatMap(center=>center.sports||[]))].sort((a,b)=>a.localeCompare(b,'ko'));
-export function filterCenters(centers, search, position = null, sport = '') {
+export function filterCenters(centers, search, position = null, sport = '', radiusKm = 3) {
   const terms = search.trim().normalize('NFKC').toLocaleLowerCase('ko-KR').split(/\s+/).filter(Boolean);
   let results = centers.filter(center => {
-    const text = `${center.name} ${center.region}`.normalize('NFKC').toLocaleLowerCase('ko-KR');
-    return (!sport||center.sports.includes(sport))&&terms.every(term => text.includes(term));
+    const text = `${center.name || ''} ${center.region || ''} ${center.address || ''} ${(center.sports || []).join(' ')}`
+      .normalize('NFKC')
+      .toLocaleLowerCase('ko-KR');
+    return (!sport || (center.sports || []).includes(sport)) && terms.every(term => text.includes(term));
   });
   if (position) {
     results = results.filter(isValidPosition).map(center => ({ ...center, distanceKm: distanceKm(position, center) }))
-      .filter(center => center.distanceKm <= 10).sort((a, b) => a.distanceKm - b.distanceKm);
+      .filter(center => center.distanceKm <= radiusKm).sort((a, b) => a.distanceKm - b.distanceKm);
   }
   return results;
 }

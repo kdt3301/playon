@@ -35,8 +35,10 @@ export function errorHandler(error, req, res, next) {
     httpError = new HttpError(500, 'INTERNAL_ERROR', '일시적인 오류가 발생했습니다. 잠시 후 다시 시도해 주세요.');
   }
   res.status(httpError.status).json({
+    errorCode: httpError.code,
     error: {
       code: httpError.code,
+      errorCode: httpError.code,
       message: httpError.message,
       fieldErrors: httpError.fieldErrors || {},
       requestId: req.id,

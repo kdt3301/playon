@@ -27,5 +27,3 @@ JavaScript 키는 브라우저에 노출되는 공개 SDK 키입니다. 도메�
 - https://apis.map.kakao.com/web/guide/
 - https://apis.map.kakao.com/web/sample/addr2coord/
 - https://developers.kakao.com/docs/ko/kakaomap/common
-
-이 문서의 지도 설정 내용이 INTEGRATION.md의 이전 '지도 제공업체 미정' 안내를 대체합니다.

@@ -3,7 +3,7 @@ export function resolveRoute(hash) {
   const rawPath = hash.replace(/^#\/?/, '');
   // 토큰 자체는 경로 결과에 담지 않습니다. 재설정 화면에서만 요청 시 읽습니다.
   if (rawPath.split('?')[0] === 'reset-password') return { page: 'reset-password' };
-  const path = rawPath.replace(/\/$/, '') || 'login';
+  const path = rawPath.split('?')[0].replace(/\/$/, '') || 'login';
   if (path === 'location') return { page: 'center-intro', tab: 'location' };
   if (path.startsWith('center-intro/')) {
     const tab = path.slice('center-intro/'.length);
@@ -17,7 +17,7 @@ export function resolveRoute(hash) {
   if (path === 'operator') return { page: 'operator' };
   if (path === 'mypage/profile') return { page: 'member-profile' };
   if (path === 'notices/write') return { page: 'notice-write' };
-  if (/^admin\/(programs|centers|applications|members|notices|facilities|content)$/.test(path)) return { page: 'admin', section: path.split('/')[1] };
+  if (/^admin\/(programs|centers|applications|members|notices|facilities|content|inquiries)$/.test(path)) return { page: 'admin', section: path.split('/')[1] };
   const match = /^(programs|reservations|notices|centers|facilities)\/([^/]+)(\/edit)?$/.exec(path);
   if (!match || (match[3] && match[1] !== 'notices')) return { page: 'missing' };
   try { return { page: match[3] ? 'notice-write' : match[1] === 'centers' ? 'center-detail' : match[1], id: decodeURIComponent(match[2]) }; }

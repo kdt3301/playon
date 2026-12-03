@@ -13,7 +13,7 @@ const fakeDb = {
 
 let server, base;
 before(async () => {
-  const app = createApp({ db: fakeDb, clientOrigins: ['http://localhost:5173'] });
+  const app = createApp({ db: fakeDb, config: { clientOrigins: ['http://localhost:5173'] } });
   await new Promise(resolve => { server = app.listen(0, resolve); });
   base = `http://127.0.0.1:${server.address().port}`;
 });

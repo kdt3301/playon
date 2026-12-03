@@ -1,13 +1,15 @@
 import { programChanges } from '../Utils/programChanges.js';
 import { useState } from 'react';
-import { emptyProgram,validateProgram } from '../Utils/programs.js';
+import { editableStatus,emptyProgram,validateProgram } from '../Utils/programs.js';
 import { focusFirstInvalid } from '../Utils/formFeedback.js';
 import { manageProgram } from '../Services/programApi.js';
 import useToast from './useToast.js';
 import useApiAction from './useApiAction.js';
 import useUploadImage from './useUploadImage.js';
-export default function useProgramEditor(program,centers,onSaved){
- const [values,setValues]=useState(()=>({...emptyProgram,...program,centerId:program?.centerId||centers[0]?.id||'',managementStatus:program?.managementStatus==='INACTIVE'?'ACTIVE':program?.managementStatus||'ACTIVE',weekdays:program?.weekdays||[]}));
+export default function useProgramEditor(program,centers,onSaved,defaultCenterId=''){
+ const initialCenterId=program?.centerId||(centers.some(row=>row.id===defaultCenterId)?defaultCenterId:centers[0]?.id||'');
+ const initialVisibility=program?.visibility||(program?(program.publicVisible?'PUBLIC':'PRIVATE'):'PUBLIC');
+ const [values,setValues]=useState(()=>({...emptyProgram,...program,centerId:initialCenterId,visibility:initialVisibility,managementStatus:editableStatus(program,'recruitmentControl'),weekdays:program?.weekdays||[]}));
  const [confirmation,setConfirmation]=useState(null);
  const [errors,setErrors]=useState({});const toast=useToast(),action=useApiAction(),image=useUploadImage(program,toast.show);
  function change(event){const {name,value}=event.target;setValues(previous=>({...previous,[name]:name==='weekdays'?(event.target.checked?[...previous.weekdays,Number(value)]:previous.weekdays.filter(day=>day!==Number(value))):value,...(name==='centerId'?{sport:''}:{})}));setErrors(previous=>({...previous,[name]:undefined}));}

@@ -1,0 +1,12 @@
+.center-benefits { display: flex; flex-direction: column; gap: 16px; }
+.center-benefits-intro { margin: 0; font-size: 13px; color: #556b53; }
+.center-benefits-notice { padding: 13px 16px; border: 1px solid #d6e6bc; border-radius: 10px; background: #f3faea; color: #35581c; font-size: 13px; line-height: 1.6; }
+.center-benefits-detail { padding: 18px; border: 1px solid #dce6d3; border-radius: 12px; background: #fcfef9; }
+.center-benefit-card { width: 100%; text-align: left; cursor: pointer; display: flex; flex-direction: column; gap: 8px; font: inherit; color: inherit; transition: border-color .15s, background .15s, transform .15s; }
+.center-benefit-card:hover, .center-benefit-card:focus-visible { border-color: #8bb928; background: #f8fcf2; outline: none; }
+.center-benefit-card.is-selected { border-color: #79a61e; background: #f2f9e6; }
+.center-benefit-status { align-self: flex-start; padding: 3px 9px; border-radius: 999px; background: #ecf6d7; color: #3c6216; font-size: 11px; font-weight: 700; }
+.center-benefit-card h2 { margin: 2px 0 0; font-size: 18px; color: #163b2b; }
+.center-benefit-address { margin: 0; font-size: 13px; color: #566b56; line-height: 1.5; }
+.center-benefit-sports { margin: 0; font-size: 12px; color: #6e7f69; }
+.center-benefit-cta { margin-top: auto; padding-top: 8px; font-size: 13px; font-weight: 700; color: #477114; }

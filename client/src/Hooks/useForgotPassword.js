@@ -1,4 +1,5 @@
-﻿import { useEffect, useRef, useState } from 'react';
+﻿import { MOCK_MODE } from '../Services/apiClient.js';
+import { useEffect, useRef, useState } from 'react';
 import { requestPasswordResetEmail } from '../Services/accountRecoveryApi.js';
 import { ApiNotConnectedError } from '../Services/apiConnection.js';
 import { validateResetEmail } from '../Utils/accountRecovery.js';
@@ -24,7 +25,7 @@ export default function useForgotPassword() {
       if (request === version.current) { setSimulated(false); setStage('notice'); }
     } catch (error) {
       if (request !== version.current) return;
-      if (import.meta.env.DEV && error instanceof ApiNotConnectedError) { setSimulated(true); setStage('notice'); }
+      if (MOCK_MODE && error instanceof ApiNotConnectedError) { setSimulated(true); setStage('notice'); }
       else setError('재설정 요청을 처리할 수 없습니다. 잠시 후 다시 시도해 주세요.');
     } finally { if (request === version.current) { lock.current = false; setPending(false); } }
   }

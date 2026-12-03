@@ -1,4 +1,4 @@
-﻿import { useSyncExternalStore } from 'react';
+import { useSyncExternalStore } from 'react';
 import LoginPage from './Pages/LoginPage/LoginPage.jsx';
 import SignupPage from './Pages/SignupPage/SignupPage.jsx';
 import MainPage from './Pages/MainPage/MainPage.jsx';
@@ -21,10 +21,13 @@ import CenterDetailPage from './Pages/CenterDetailPage/CenterDetailPage.jsx';
 import DevCenterReviewPage from './Pages/DevCenterReviewPage/DevCenterReviewPage.jsx';
 import MockLoginControl from './Components/MockLoginControl.jsx';
 import AdminAccess from './Components/AdminAccess.jsx';
-import OperatorPage from './Pages/OperatorPage/OperatorPage.jsx';
 import FacilityPage from './Pages/FacilityPage/FacilityPage.jsx';
 import SchedulePage from './Pages/SchedulePage/SchedulePage.jsx';
 import { resolveRoute } from './Services/routeUtils.js';
+import { initNavigationHistory } from './Services/navigationHistory.js';
+import { MOCK_MODE } from './Services/apiClient.js';
+
+initNavigationHistory();
 
 function subscribe(callback) {
   window.addEventListener('hashchange', callback);
@@ -41,18 +44,18 @@ export default function App() {
     window.scrollTo(0, 0);
   }
   switch (route.page) {
-    case 'login': return <><LoginPage onSignup={() => navigate('signup')} />{import.meta.env.DEV && <MockLoginControl />}</>;
+    case 'login': return <><LoginPage onSignup={() => navigate('signup')} />{MOCK_MODE && <MockLoginControl />}</>;
     case 'signup': return <SignupPage onLogin={() => navigate('login')} />;
     case 'forgot-password': return <ForgotPasswordPage />;
     case 'reset-password': return <ResetPasswordPage key={hash} />;
     case 'main': return <MainPage />;
-    case 'mypage': return <MyPage />;
-    case 'operator': return <OperatorPage />;
+    case 'mypage': return <MyPage key="mypage" initialView="activity" />;
+    case 'operator': return <MyPage key="operator" initialView="operator" />;
     case 'member-profile': return <MyPage profileOnly />;
     case 'center-intro': return <CenterIntroPage tab={route.tab} />;
     case 'center-register': return <CenterRegistrationPage />;
     case 'center-detail': return <CenterDetailPage key={route.id} id={route.id} />;
-    case 'dev-center-review': return import.meta.env.DEV && import.meta.env.VITE_ENABLE_CENTER_REVIEW_TOOLS === 'true' ? <AdminAccess><DevCenterReviewPage /></AdminAccess> : <ServicePage service="missing" />;
+    case 'dev-center-review': return MOCK_MODE && import.meta.env.VITE_ENABLE_CENTER_REVIEW_TOOLS === 'true' ? <AdminAccess><DevCenterReviewPage /></AdminAccess> : <ServicePage service="missing" />;
     case 'privacy': return <PrivacyPolicyPage />;
     case 'support': return <CustomerSupportPage />;
     case 'location': return <LocationPage />;

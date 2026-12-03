@@ -1,10 +1,74 @@
-﻿.portal-account .member-menu { display: flex; align-items: center; position: relative; gap: 14px; }
-.member-menu > button { border: 1px solid #6e8979; border-radius: 7px; background: transparent; color: #e3eedf; padding: 6px 9px; font-size: 12px; white-space: nowrap; }
+.portal-account .member-menu { display: flex; align-items: center; position: relative; gap: 10px; }
+.member-mypage-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 6px 12px;
+  border: 1px solid #9cc83a;
+  border-radius: 8px;
+  background: #104233;
+  color: #e4fb87;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: background .18s ease, border-color .18s ease, color .18s ease;
+}
+.member-mypage-btn:hover { background: #195744; border-color: #c5f019; color: #fff; }
+.member-mypage-btn svg { width: 18px; height: 18px; flex-shrink: 0; }
+.member-menu > button {
+  min-height: 36px;
+  border: 1px solid #6e8979;
+  border-radius: 8px;
+  background: transparent;
+  color: #e3eedf;
+  padding: 6px 11px;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
 .member-menu > button:hover { border-color: #c4ed19; color: #c4ed19; }
 .member-menu > button:disabled { opacity: .6; cursor: wait; }
-.member-page-icon { display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; width: 32px; min-height: 44px; }
-.member-page-icon svg { width: 25px; height: 25px; }
-.member-name-link { min-width: 0; }
-@media(max-width:1024px) { .portal-header .portal-account .member-menu > .member-name-link { display: none; } }
+.member-guest-badge {
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: #e4fb87;
+  color: #0b3426;
+  font-size: 11px;
+  font-weight: 800;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.member-menu > button.member-guest-start-btn,
+.member-menu > button.member-guest-switch-btn {
+  border-color: #9cc83a;
+  background: #104233;
+  color: #e4fb87;
+  font-weight: 700;
+}
+.member-menu > button.member-guest-start-btn:hover,
+.member-menu > button.member-guest-switch-btn:hover {
+  background: #195744;
+  border-color: #c5f019;
+  color: #fff;
+}
+.member-page-icon { display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; width: 32px; min-height: 36px; }
+.member-page-icon svg { width: 22px; height: 22px; }
+.member-name-link { min-width: 0; font-size: 13px; color: #dbe9e0; }
+.member-name-link:hover { color: #c5f019; }
+@media(max-width:1180px) { .portal-header .portal-account .member-menu > .member-name-link { display: none; } }
 .member-menu-error { position: absolute; top: 100%; right: 0; z-index: 10; width: 230px; padding: 10px; border-radius: 8px; background: #fff7e9; color: #714922; font-size: 12px; box-shadow: 0 3px 10px #002b2020; }
-@media (max-width: 450px) { .portal-account .member-menu { gap: 8px; } .member-menu a span { max-width: 88px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } }
+@media (max-width: 450px) {
+  .portal-account .member-menu { gap: 5px; }
+  .member-mypage-btn { padding: 5px 8px; font-size: 11.5px; gap: 4px; min-height: 34px; }
+  .member-guest-badge { padding: 3px 8px; font-size: 10.5px; min-height: 26px; }
+  .member-menu a span { max-width: 82px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+}
+.portal-mobile-account .member-menu > button { min-height: 40px; padding: 8px 12px; font-size: 13px; }
