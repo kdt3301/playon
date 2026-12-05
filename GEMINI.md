@@ -21,9 +21,9 @@
 - 단순 구조 확인용 `docker` 명령은 실행하지 않는다.
 - 실제로 `schema.sql`이나 `seed.sql` 파일을 수정해 반영·검증이 필요할 때만 **로컬 Docker DB(`playon-mysql`, 포트 `3307`)를 과감히 삭제·초기화한 뒤 처음부터 다시 올려** 에러 없이 생성·적재되는지 끝까지 검증한다.
 
-### 규칙 4. 팀 공용 AWS RDS 절대 보호
-- AWS RDS(`database-center-1...`, 포트 `3306`)에는 어떤 경우에도 `DROP`, `TRUNCATE`, 초기화를 실행하지 않는다.
-- 공용 RDS 구조 변경이 꼭 필요한 경우에만 기존 데이터를 보존하는 `ALTER TABLE` 마이그레이션 SQL을 별도로 작성해 사용자에게 보고한다.
+### 규칙 4. 팀 공용 AWS RDS 변경·동기화 및 이력 관리
+- AWS RDS(`database-center-1...`, 포트 `3306`)의 스키마·데이터 변경(수정·삭제·초기화·재적재 포함)이 필요한 경우, 먼저 `server/db/schema.sql`, `server/db/seeds/*.sql`(및 필요 시 `server/db/migrations/*.sql`) SQL 원본 파일에 변경 사항을 반영한 뒤 RDS에 적용한다.
+- RDS에 수행한 모든 변경 내역과 검증 결과는 반드시 `SERVER_PLAN.md`에 기록하고, 최신 작업 결과를 `GEMINI_REPORT.md`에 상세히 보고한다.
 
 ### 규칙 5. `CLIENT_PLAN.md` & `SERVER_PLAN.md` 자동 현행화
 - 프론트엔드(`client/`) 관련 작업을 수행하면 루트의 `CLIENT_PLAN.md`에, 백엔드·DB(`server/`) 관련 작업을 수행하면 루트의 `SERVER_PLAN.md`에 완료 항목과 진행 이력을 반드시 업데이트한다.

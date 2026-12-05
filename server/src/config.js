@@ -47,8 +47,16 @@ export function loadConfig(env = process.env) {
     // 재설정 링크 유효 시간(분). 사용자 결정: 30분
     passwordResetMinutes: Number(env.PASSWORD_RESET_MINUTES || 30),
     social: Object.freeze({
-      kakao: Object.freeze({ clientId: env.KAKAO_REST_API_KEY || '', clientSecret: env.KAKAO_CLIENT_SECRET || '', redirectUri: env.KAKAO_REDIRECT_URI || '' }),
-      google: Object.freeze({ clientId: env.GOOGLE_CLIENT_ID || '', clientSecret: env.GOOGLE_CLIENT_SECRET || '', redirectUri: env.GOOGLE_REDIRECT_URI || '' }),
+      kakao: Object.freeze({
+        clientId: (env.KAKAO_REST_API_KEY || '').trim(),
+        clientSecret: (env.KAKAO_CLIENT_SECRET || '').trim(),
+        redirectUri: (env.KAKAO_REDIRECT_URI || '').trim(),
+      }),
+      google: Object.freeze({
+        clientId: (env.GOOGLE_CLIENT_ID || '').trim(),
+        clientSecret: (env.GOOGLE_CLIENT_SECRET || '').trim(),
+        redirectUri: (env.GOOGLE_REDIRECT_URI || '').trim(),
+      }),
     }),
     gemini: Object.freeze({
       apiKey: (env.GEMINI_API_KEY || '').trim(),

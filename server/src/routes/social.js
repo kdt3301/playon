@@ -51,7 +51,7 @@ export function socialRouter({ db, config, social, rateLimits = {} }) {
       `SELECT u.id, u.account_status, u.deleted_at
          FROM user_social_account sa
          JOIN \`user\` u ON u.id = sa.user_id
-        WHERE sa.provider = ? AND sa.provider_user_id = ? AND sa.unlinked_at IS NULL`,
+        WHERE sa.provider = ? AND sa.provider_user_id = ?`,
       [provider.toUpperCase(), providerUserId],
     );
     return rows[0] || null;
@@ -63,7 +63,7 @@ export function socialRouter({ db, config, social, rateLimits = {} }) {
       `SELECT u.password_hash IS NOT NULL AS has_password,
               GROUP_CONCAT(LOWER(sa.provider)) AS providers
          FROM \`user\` u
-         LEFT JOIN user_social_account sa ON sa.user_id = u.id AND sa.unlinked_at IS NULL
+         LEFT JOIN user_social_account sa ON sa.user_id = u.id
         WHERE u.email = ?
         GROUP BY u.id, u.password_hash`,
       [email],
@@ -109,9 +109,18 @@ export function socialRouter({ db, config, social, rateLimits = {} }) {
     const saved = req.signedCookies?.[STATE_COOKIE];
     res.clearCookie(STATE_COOKIE, { ...stateCookie, maxAge: undefined });
     if (!SOCIAL_PROVIDERS.includes(provider) || !social.isConfigured(provider)) return fail(res, 'NOT_CONFIGURED');
-    if (req.query.error) return fail(res, 'CANCELLED'); // 사용자가 카카오/구글 화면에서 취소
-    if (!saved || saved.provider !== provider || typeof req.query.state !== 'string' || saved.state !== req.query.state) return fail(res, 'STATE_MISMATCH');
-    if (typeof req.query.code !== 'string' || !req.query.code) return fail(res, 'PROVIDER_ERROR');
+    if (req.query.error) {
+      console.warn(`[${req.id}] social login rejected (${provider}): CANCELLED (error=${String(req.query.error).slice(0, 64)})`);
+      return fail(res, 'CANCELLED'); // 사용자가 카카오/구글 화면에서 취소
+    }
+    if (!saved || saved.provider !== provider || typeof req.query.state !== 'string' || saved.state !== req.query.state) {
+      console.warn(`[${req.id}] social login rejected (${provider}): STATE_MISMATCH (hasCookie=${Boolean(saved)})`);
+      return fail(res, 'STATE_MISMATCH');
+    }
+    if (typeof req.query.code !== 'string' || !req.query.code) {
+      console.warn(`[${req.id}] social login rejected (${provider}): PROVIDER_ERROR (missing code)`);
+      return fail(res, 'PROVIDER_ERROR');
+    }
 
     let profile;
     try {
@@ -127,9 +136,15 @@ export function socialRouter({ db, config, social, rateLimits = {} }) {
     // 2) 처음 온 사람 → 확인된 이메일 필요, 다른 방법으로 가입된 이메일이면 막기, 아니면 가입
     if (!user) {
       const email = profile.email?.trim().toLowerCase();
-      if (!email || !profile.emailVerified) return fail(res, 'EMAIL_REQUIRED', { provider });
+      if (!email || !profile.emailVerified) {
+        console.warn(`[${req.id}] social login rejected (${provider}): EMAIL_REQUIRED (hasEmail=${Boolean(email)}, emailVerified=${Boolean(profile.emailVerified)})`);
+        return fail(res, 'EMAIL_REQUIRED', { provider });
+      }
       const method = await existingSignupMethod(email);
-      if (method) return fail(res, 'EMAIL_IN_USE', { method });
+      if (method) {
+        console.warn(`[${req.id}] social login rejected (${provider}): EMAIL_IN_USE (method=${method})`);
+        return fail(res, 'EMAIL_IN_USE', { method });
+      }
       try {
         await signUp(provider, profile, email);
       } catch (error) {

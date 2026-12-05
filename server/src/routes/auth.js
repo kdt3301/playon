@@ -14,7 +14,7 @@ import {
   startLoginSession,
 } from '../auth/sessions.js';
 import { toUserDto } from '../auth/userDto.js';
-import { validateLogin, validateSignup, validUsername } from '../auth/validation.js';
+import { validateLogin, validateSignup } from '../auth/validation.js';
 import { cleanupGuestUser } from '../services/guestCleanupService.js';
 
 const LOGIN_FAILED = '이메일 또는 비밀번호가 올바르지 않습니다.';
@@ -33,7 +33,6 @@ export function limiter({ windowMinutes, limit }) {
 function duplicateFieldErrors(error) {
   if (error?.code !== 'ER_DUP_ENTRY') return null;
   if (error.sqlMessage?.includes('uq_user_email')) return { email: '이미 가입된 이메일입니다.' };
-  if (error.sqlMessage?.includes('uq_user_username')) return { username: '이미 사용 중인 아이디입니다.' };
   return null;
 }
 
@@ -43,36 +42,17 @@ export function authRouter({ db, config, rateLimits = {} }) {
   const loginLimit = limiter(rateLimits.login || { windowMinutes: 15, limit: 200 });
   const publicLimit = limiter(rateLimits.public || { windowMinutes: 15, limit: 300 });
 
-  // API-07 아이디 중복 확인
-  router.get('/username-availability', publicLimit, async (req, res) => {
-    const username = typeof req.query.username === 'string' ? req.query.username.trim() : '';
-    if (!validUsername(username)) throw errors.validation({ username: '영문으로 시작하는 4~20자의 영문, 숫자, 밑줄을 입력해 주세요.' });
-    const [rows] = await db.execute('SELECT 1 FROM `user` WHERE username = ? LIMIT 1', [username]);
-    res.json({ available: rows.length === 0 });
-  });
-
   // API-06 회원가입: 회원 + 약관 동의 2건을 한 트랜잭션으로 저장. 가입 후 자동 로그인하지 않습니다.
-  //   username은 선택(NULL 허용), 이메일 인증 완료 시각(email_verified_at)을 현재 시각으로 저장합니다.
+  //   이메일 인증 완료 시각(email_verified_at)을 현재 시각으로 저장합니다.
   router.post('/signup', publicLimit, async (req, res) => {
     const { values, errors: fieldErrors } = validateSignup(req.body);
     if (Object.keys(fieldErrors).length) throw errors.validation(fieldErrors);
 
-    const taken = {};
-    if (values.username !== null) {
-      const [existing] = await db.execute(
-        'SELECT LOWER(TRIM(email)) = ? AS email_taken, username = ? AS username_taken FROM `user` WHERE LOWER(TRIM(email)) = ? OR username = ?',
-        [values.email, values.username, values.email, values.username],
-      );
-      if (existing.some(row => row.email_taken)) taken.email = '이미 가입된 이메일입니다.';
-      if (existing.some(row => row.username_taken)) taken.username = '이미 사용 중인 아이디입니다.';
-    } else {
-      const [existing] = await db.execute(
-        'SELECT 1 FROM `user` WHERE LOWER(TRIM(email)) = ? LIMIT 1',
-        [values.email],
-      );
-      if (existing.length) taken.email = '이미 가입된 이메일입니다.';
-    }
-    if (Object.keys(taken).length) throw new HttpError(409, 'CONFLICT', '이미 사용 중인 정보가 있습니다.', taken);
+    const [existing] = await db.execute(
+      'SELECT 1 FROM `user` WHERE LOWER(TRIM(email)) = ? LIMIT 1',
+      [values.email],
+    );
+    if (existing.length) throw new HttpError(409, 'CONFLICT', '이미 사용 중인 정보가 있습니다.', { email: '이미 가입된 이메일입니다.' });
 
     const userId = randomUUID();
     const passwordHash = await hashPassword(values.password);
@@ -80,9 +60,9 @@ export function authRouter({ db, config, rateLimits = {} }) {
       await withTransaction(db, async connection => {
         // role은 요청 값과 무관하게 항상 USER (관리자는 DB에서 직접 지정)
         await connection.execute(
-          `INSERT INTO \`user\` (id, username, display_name, email, email_verified_at, phone, birth_date, role, password_hash)
-           VALUES (?, ?, ?, ?, NOW(3), ?, ?, 'USER', ?)`,
-          [userId, values.username, values.name, values.email, values.phone, values.birthDate, passwordHash],
+          `INSERT INTO \`user\` (id, display_name, email, email_verified_at, phone, birth_date, role, password_hash)
+           VALUES (?, ?, ?, NOW(3), ?, ?, 'USER', ?)`,
+          [userId, values.name, values.email, values.phone, values.birthDate, passwordHash],
         );
         await connection.execute(
           `INSERT INTO user_consent (user_id, consent_type, consent_version)

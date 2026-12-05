@@ -66,7 +66,7 @@ async function imagesOf(connection, noticeIds) {
   if (!noticeIds.length) return map;
   const [rows] = await connection.query(
     `SELECT ni.notice_id, ni.image_id, i.original_name, i.alt_text FROM notice_image ni JOIN image i ON i.id = ni.image_id
-      WHERE ni.notice_id IN (?) AND i.deleted_at IS NULL ORDER BY ni.notice_id, ni.position`,
+      WHERE ni.notice_id IN (?) ORDER BY ni.notice_id, ni.position`,
     [noticeIds],
   );
   for (const row of rows) map.get(row.notice_id).push(row);

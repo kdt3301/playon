@@ -37,7 +37,7 @@ export async function findSession(db, token) {
   const [rows] = await db.execute(
     `SELECT s.id AS session_id,
             TIMESTAMPDIFF(SECOND, s.last_used_at, NOW(3)) AS idle_seconds,
-            u.id, u.username, u.display_name, u.email, u.email_verified_at, u.phone, u.birth_date,
+            u.id, u.display_name, u.email, u.email_verified_at, u.phone, u.birth_date,
             u.role, u.is_guest, u.account_status, u.joined_at, u.version
        FROM auth_session s
        JOIN \`user\` u ON u.id = s.user_id
@@ -104,8 +104,8 @@ export async function startGuestSession({ db, req, res, config }) {
   const email = `guest-${suffix}@guest.playon.local`;
 
   await db.execute(
-    `INSERT INTO \`user\` (id, username, display_name, email, role, is_guest, account_status, password_hash, joined_at, last_login_at)
-     VALUES (?, NULL, '게스트 체험', ?, 'USER', TRUE, 'ACTIVE', NULL, NOW(3), NOW(3))`,
+    `INSERT INTO \`user\` (id, display_name, email, role, is_guest, account_status, password_hash, joined_at, last_login_at)
+     VALUES (?, '게스트 체험', ?, 'USER', TRUE, 'ACTIVE', NULL, NOW(3), NOW(3))`,
     [userId, email],
   );
 

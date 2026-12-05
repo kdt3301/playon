@@ -29,7 +29,7 @@ export const imageUrl = id => (id ? `/api/v1/images/${encodeURIComponent(id)}` :
 export async function attachImage(connection, imageId, userId, field = 'imageId') {
   if (imageId === null || imageId === undefined || imageId === '') return null;
   if (typeof imageId !== 'string') throw errors.validation({ [field]: '이미지를 다시 선택해 주세요.' });
-  const [[image]] = await connection.query('SELECT id, uploaded_by FROM image WHERE id = ? AND deleted_at IS NULL', [imageId]);
+  const [[image]] = await connection.query('SELECT id, uploaded_by FROM image WHERE id = ?', [imageId]);
   if (!image || image.uploaded_by !== userId) throw errors.validation({ [field]: '업로드한 이미지를 찾을 수 없습니다. 다시 선택해 주세요.' });
   return image.id;
 }
@@ -90,7 +90,7 @@ export function imagesRouter({ db }) {
   // ── 보기 ──────────────────────────────────────────────────────────
   router.get('/images/:id', async (req, res) => {
     const [[row]] = await db.query(
-      'SELECT i.mime_type, d.data FROM image i JOIN image_data d ON d.image_id = i.id WHERE i.id = ? AND i.deleted_at IS NULL',
+      'SELECT i.mime_type, d.data FROM image i JOIN image_data d ON d.image_id = i.id WHERE i.id = ?',
       [req.params.id],
     );
     if (!row) throw errors.notFound('이미지를 찾을 수 없습니다.');

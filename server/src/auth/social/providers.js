@@ -101,7 +101,10 @@ export function createSocialClient({ settings, fetchImpl = fetch }) {
         body: form,
       });
       const token = await tokenRes.json().catch(() => ({}));
-      if (!tokenRes.ok || !token.access_token) throw new ProviderError(`${provider} 토큰 발급 실패 (HTTP ${tokenRes.status}${token.error ? `, ${token.error}` : ''})`);
+      if (!tokenRes.ok || !token.access_token) {
+        const detail = [token.error, token.error_code].filter(Boolean).join('/');
+        throw new ProviderError(`${provider} 토큰 발급 실패 (HTTP ${tokenRes.status}${detail ? `, ${detail}` : ''})`);
+      }
 
       const profileRes = await fetchImpl(def.profileUrl, { headers: { Authorization: `Bearer ${token.access_token}` } });
       const data = await profileRes.json().catch(() => null);

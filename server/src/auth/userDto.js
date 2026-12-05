@@ -9,7 +9,6 @@ export function toUserDto(row) {
   if (!row) return null;
   return {
     id: row.id,
-    username: row.username ?? null,
     displayName: row.display_name,
     email: row.email,
     emailVerifiedAt: row.email_verified_at instanceof Date ? row.email_verified_at.toISOString() : (row.email_verified_at ?? null),

@@ -1,7 +1,6 @@
 import { koreaDate } from './userDto.js';
 
 // 프론트 client/src/Services/signupValidation.js 와 같은 규칙을 서버에서 다시 검사합니다.
-export const USERNAME_PATTERN = /^[a-zA-Z][a-zA-Z0-9_]{3,19}$/;
 export const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const PHONE_PATTERN = /^0\d{1,2}-?\d{3,4}-?\d{4}$/;
 const DATE_PATTERN = /^(\d{4})-(\d{2})-(\d{2})$/;
@@ -17,10 +16,6 @@ export function passwordError(password) {
   return '';
 }
 
-export function validUsername(value) {
-  return typeof value === 'string' && USERNAME_PATTERN.test(value);
-}
-
 function validBirthDate(value, today) {
   const match = DATE_PATTERN.exec(value || '');
   if (!match) return false;
@@ -31,12 +26,10 @@ function validBirthDate(value, today) {
 
 export function validateSignup(body, now = new Date()) {
   const input = body && typeof body === 'object' ? body : {};
-  const rawUsername = typeof input.username === 'string' ? input.username.trim() : '';
   const rawPhone = text(input.phone);
   const rawBirthDate = text(input.birthDate);
   const values = {
     name: text(input.displayName ?? input.name),
-    username: rawUsername || null,
     email: normalizeEmail(input.email),
     emailVerified: input.emailVerified !== false,
     password: typeof input.password === 'string' ? input.password : '',
@@ -48,10 +41,6 @@ export function validateSignup(body, now = new Date()) {
   const errors = {};
   if (!values.name) errors.name = '닉네임(이름)을 입력해 주세요.';
   else if (values.name.length > 50) errors.name = '닉네임(이름)은 50자 이내로 입력해 주세요.';
-  // username은 선택 항목(NULL 허용). 전달된 경우에만 형식을 검증합니다.
-  if (values.username !== null && !validUsername(values.username)) {
-    errors.username = '영문으로 시작하는 4~20자의 영문, 숫자, 밑줄을 입력해 주세요.';
-  }
   if (!EMAIL_PATTERN.test(values.email) || values.email.length > 254) {
     errors.email = '올바른 이메일 주소를 입력해 주세요.';
   } else if (!values.emailVerified) {

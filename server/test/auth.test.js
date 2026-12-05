@@ -36,7 +36,7 @@ const sessionCookie = setCookie => setCookie?.match(new RegExp(`${SESSION_COOKIE
 let seq = 0;
 function member(overrides = {}) {
   seq += 1;
-  return { name: '테스트회원', username: `member${seq}x`, email: `member${seq}@example.invalid`, password: 'password123', phone: '010-1234-5678', birthDate: '2000-01-01', terms: true, privacy: true, ...overrides };
+  return { name: '테스트회원', email: `member${seq}@example.invalid`, password: 'password123', phone: '010-1234-5678', birthDate: '2000-01-01', terms: true, privacy: true, ...overrides };
 }
 
 async function signupAndLogin(overrides) {
@@ -66,11 +66,11 @@ describe('인증 (MySQL 통합)', { skip }, () => {
     assert.ok(consents.every(c => c.consent_version === '2026-11-01'));
   });
 
-  test('회원가입: username 없이 이메일·비밀번호·닉네임으로 가입 및 email_verified_at 저장 후 즉시 로그인', async () => {
-    const email = `no_username_${Date.now()}@example.invalid`;
+  test('회원가입: 이메일·비밀번호·닉네임으로 가입 및 email_verified_at 저장 후 즉시 로그인', async () => {
+    const email = `signup_verified_${Date.now()}@example.invalid`;
     const res = await call('POST', '/auth/signup', {
       body: {
-        name: '아이디없는회원',
+        name: '이메일회원',
         email,
         emailVerified: true,
         password: 'password123',
@@ -79,12 +79,10 @@ describe('인증 (MySQL 통합)', { skip }, () => {
       },
     });
     assert.equal(res.status, 201, JSON.stringify(res.body));
-    assert.equal(res.body.user.username, null);
-    assert.equal(res.body.user.displayName, '아이디없는회원');
+    assert.equal(res.body.user.displayName, '이메일회원');
     assert.ok(res.body.user.emailVerifiedAt, '응답에 emailVerifiedAt 포함');
 
-    const [[row]] = await db.query('SELECT username, email_verified_at FROM `user` WHERE id = ?', [res.body.user.id]);
-    assert.equal(row.username, null);
+    const [[row]] = await db.query('SELECT email_verified_at FROM `user` WHERE id = ?', [res.body.user.id]);
     assert.ok(row.email_verified_at, 'DB email_verified_at 저장됨');
 
     const login = await call('POST', '/auth/login', { body: { email, password: 'password123' } });
@@ -94,36 +92,25 @@ describe('인증 (MySQL 통합)', { skip }, () => {
 
   test('회원가입 차단: emailVerified가 false이면 400 반환', async () => {
     const res = await call('POST', '/auth/signup', {
-      body: member({ username: undefined, emailVerified: false }),
+      body: member({ emailVerified: false }),
     });
     assert.equal(res.status, 400);
     assert.ok(res.body.error.fieldErrors.email);
   });
 
   test('회원가입 입력 검증: 칸별 오류를 400으로 반환', async () => {
-    const res = await call('POST', '/auth/signup', { body: member({ username: '1bad', password: 'short', terms: false, birthDate: '2999-01-01' }) });
+    const res = await call('POST', '/auth/signup', { body: member({ name: '', password: 'short', terms: false, birthDate: '2999-01-01' }) });
     assert.equal(res.status, 400);
     assert.equal(res.body.error.code, 'VALIDATION_FAILED');
-    for (const field of ['username', 'password', 'terms', 'birthDate']) assert.ok(res.body.error.fieldErrors[field], field);
+    for (const field of ['name', 'password', 'terms', 'birthDate']) assert.ok(res.body.error.fieldErrors[field], field);
   });
 
-  test('중복 가입: 이메일은 대소문자 무시, 아이디도 중복이면 409', async () => {
+  test('중복 가입: 이메일은 대소문자 무시로 중복이면 409', async () => {
     const input = member();
     assert.equal((await call('POST', '/auth/signup', { body: input })).status, 201);
     const sameEmail = await call('POST', '/auth/signup', { body: member({ email: input.email.toUpperCase() }) });
     assert.equal(sameEmail.status, 409);
     assert.ok(sameEmail.body.error.fieldErrors.email);
-    const sameUsername = await call('POST', '/auth/signup', { body: member({ username: input.username.toUpperCase() }) });
-    assert.equal(sameUsername.status, 409);
-    assert.ok(sameUsername.body.error.fieldErrors.username);
-  });
-
-  test('아이디 중복 확인', async () => {
-    const input = member();
-    assert.deepEqual((await call('GET', `/auth/username-availability?username=${input.username}`)).body, { available: true });
-    await call('POST', '/auth/signup', { body: input });
-    assert.deepEqual((await call('GET', `/auth/username-availability?username=${input.username}`)).body, { available: false });
-    assert.equal((await call('GET', '/auth/username-availability?username=1x')).status, 400);
   });
 
   test('로그인 실패: 없는 이메일과 틀린 비밀번호의 응답이 같음', async () => {
@@ -155,7 +142,7 @@ describe('인증 (MySQL 통합)', { skip }, () => {
     const { cookie, input } = await signupAndLogin();
     const me = await call('GET', '/auth/me', { cookie });
     assert.equal(me.body.user.email, input.email);
-    assert.equal(me.body.user.username, input.username);
+    assert.equal(me.body.user.displayName, input.name);
   });
 
   test('/me: 로그인 필요, 이름·전화번호 수정 가능, 이메일 변경 불가', async () => {

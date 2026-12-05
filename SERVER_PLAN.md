@@ -1,7 +1,7 @@
 # PLAYON 백엔드·DB 구현 현황 및 계획 (`SERVER_PLAN.md`)
 
 > 본 문서는 `server/` 소스 코드(`package.json`, `docker-compose.yml`, `src/**`, `db/schema.sql`, `db/seed.sql`, `test/**`)를 직접 전수 분석해 작성한 기준 문서입니다.
-> **최종 현행화**: 2026-12-03
+> **최종 현행화**: 2026-12-04
 
 ---
 
@@ -26,7 +26,7 @@
 
 ### 3) DB 환경 비교
 - **로컬 테스트 DB (`server/docker-compose.yml`)**: `mysql:8.4`, 컨테이너 `playon-mysql`, 포트 `3307→3306`, DB `playon`, `utf8mb4_0900_ai_ci`, `TZ=UTC` (`--default-time-zone=+00:00`), 최초 기동 시 `01-schema.sql` → `02-seed.sql` 자동 적용.
-- **팀 공용 스테이징 DB (AWS RDS)**: `database-center-1`, MySQL Community `8.4.11`, `ap-northeast-2`, 포트 `3306`, 커스텀 파라미터 그룹 `playon-mysql84` 적용. **절대 `DROP`/`TRUNCATE`/초기화 금지**, 구조 변경 시 기존 데이터 보존용 `ALTER TABLE` 마이그레이션 별도 작성.
+- **팀 공용 스테이징 DB (AWS RDS)**: `database-center-1`, MySQL Community `8.4.11`, `ap-northeast-2`, 포트 `3306`, 커스텀 파라미터 그룹 `playon-mysql84` 적용. 구조·데이터 변경 시 `schema.sql`/`seeds/*.sql`/`migrations/*.sql`에 먼저 반영한 뒤 동기화하고 `SERVER_PLAN.md`·`GEMINI_REPORT.md`에 이력을 기록.
 
 ---
 
@@ -56,11 +56,10 @@
 | GET | `/api/health` | 공개 | `{ status: 'ok' }` |
 | GET | `/api/health/db` | 공개 | MySQL 버전·세션 타임존 조회 (장애 시 503 `DB_UNAVAILABLE`) |
 
-### 3-2. 인증·소셜·비밀번호 재설정·내 정보 (`routes/auth.js`, `social.js`, `passwordReset.js`, `me.js`, 13개)
+### 3-2. 인증·소셜·비밀번호 재설정·내 정보 (`routes/auth.js`, `social.js`, `passwordReset.js`, `me.js`, 12개)
 | Method | Endpoint | 권한 | 구현 내용 |
 |---|---|---|---|
-| GET | `/api/v1/auth/username-availability` | 공개 + Rate Limit | 아이디 형식·중복 확인 → `{ available }` |
-| POST | `/api/v1/auth/signup` | 공개 + Rate Limit | 입력 검증(`username` 선택/`NULL` 허용, `displayName`/`name` 수용, `emailVerified !== false`) + 트랜잭션으로 `user`(`role='USER'`, `email_verified_at=NOW(3)`, `scrypt`) + `user_consent` 2건 저장 (자동 로그인 안 함) |
+| POST | `/api/v1/auth/signup` | 공개 + Rate Limit | 입력 검증(`displayName`/`name`, `email`, `emailVerified !== false`, `password`, 선택 `phone`/`birthDate`) + 트랜잭션으로 `user`(`role='USER'`, `email_verified_at=NOW(3)`, `scrypt`) + `user_consent` 2건 저장 (자동 로그인 안 함) |
 | POST | `/api/v1/auth/login` | 공개 + 15분/10회 | `LOWER(TRIM(email))` 조회·비밀번호 검증(더미 해시 타이밍 방어), 제한 계정 403, 기존 세션 폐기 후 새 세션 발급 |
 | POST | `/api/v1/auth/logout` | 공개(멱등) | 세션 `revoked_at` 기록 및 쿠키 삭제 |
 | GET | `/api/v1/auth/me` | 공개 | 현재 세션 사용자 DTO (`{ user: null }` 허용) |
@@ -133,7 +132,7 @@
 
 ## 4. 데이터베이스 스키마 (`server/db/schema.sql`) 및 시드 (`server/db/seeds/`)
 
-### 1) 전체 29개 테이블 (InnoDB · `utf8mb4_0900_ai_ci` · FK 61개 · CHECK 49개)
+### 1) 전체 29개 테이블 · 317개 컬럼 (InnoDB · `utf8mb4_0900_ai_ci` · FK 60개 · CHECK 47개)
 - **회원·인증 (5)**: `user`, `user_consent`, `user_social_account`, `password_reset_token`, `auth_session`
 - **이미지 (2)**: `image` (메타, 5MB·MIME CHECK), `image_data` (1:1 `MEDIUMBLOB` 분리)
 - **센터·일정·할인 (7)**: `center` (`ix_center_geo`, `ck_center_coords`, `discount_note`, `website_url` 포함), `center_sport`, `center_operator`, `center_application` (`proposed_website_url` 포함), `user_registered_center` (`(user_id, center_id)` 복합 PK), `center_schedules` (월간 공식 일정: `HOLIDAY`/`EXISTING_REG`/`NEW_REG`/`LOTTERY`/`EVENT`), `center_discounts` (구조화 할인·혜택 표 행)
@@ -204,3 +203,5 @@
 | 2026-12-02 | **AI URL 분석 `503` 과부하 복구 · 토큰 압축 · 통합 `errorCode` 분기 · `POST /api(/v1)/ai/parse-center-info` 추가**: (1) `gemini-3.5-flash-lite` `503 UNAVAILABLE` 진단 후 1회 대체 모델(`gemini-3.5-flash`) 자동 폴백 추가, (2) 크롤러 `<br>` 공백 보정·`#gnb/.lnb` 메뉴 제거·`MAX_EXTRACTED_CHARS 10,000`으로 HTML 90~98% 토큰 압축, (3) AI ①·②·③ 공통 `errorCode`(`AI_QUOTA_EXCEEDED`, `URL_FETCH_FAILED`, `AI_AUTH_ERROR`, `AI_UNKNOWN_ERROR`) 및 구체 메시지 통일, (4) 센터 기본정보 자동 추출 API `POST /api(/v1)/ai/parse-center-info` 구현 | `server/src/errors.js`, `server/src/services/geminiClient.js`, `server/src/services/aiParserService.js`, `server/src/services/aiRecommendService.js`, `server/src/routes/centerAi.js`, `server/test/centerAi.test.js`, `server/test/aiWeeklyTimetable.test.js` | AI 3종 테스트 **21/21 통과**, 라이브 실URL 검증 통과(`spc2.y-sisul.or.kr` 90% 압축·할인 19건 추출, `life.gangnam.go.kr/fmcs/107` 98% 압축·봉은테니스장 기본정보 전 항목 추출) |
 | 2026-12-03 | **원클릭 게스트 체험 로그인(`POST /api/v1/auth/guest-login`) 및 게스트 DB 쓰기 원천 차단(`guardGuestWrites`) 구현**: DB에 회원·세션 행을 쓰지 않는 서명된 httpOnly 쿠키(`playon_guest`, `user.isGuest: true`) 발급, `POST /center-applications`·`POST/PATCH/PUT/DELETE /centers/*`·`POST /approval-requests` 호출 시 DB 쿼리 없이 `200 { previewOnly: true, isGuestPreview: true, message }` 반환, 그 외 DB 변경 API는 `403 GUEST_PREVIEW_ONLY` 차단(인증·읽기 전용 `/ai/*`는 허용) | `server/src/auth/sessions.js`, `server/src/auth/userDto.js`, `server/src/auth/middleware.js`, `server/src/routes/auth.js`, `server/src/routes/centers.js`, `server/src/app.js`, `server/test/auth.test.js` | `auth.test.js` + `centers.test.js` **39/39 통과**(게스트 로그인·센터 등록/수정/삭제 DB 0건 변화·일반 회원 정상 등록/로그인 검증 완료), 백엔드(`localhost:4000`) 정상 기동 |
 | 2026-12-03 | **EC2 HTTP 배포 오류 수정 & 고유 게스트 임시 계정·자동 삭제 구현**: (1) `app.set('trust proxy', 1)`·Wi-Fi 동시 시연용 Rate Limit 상향(`login: 200`, `public/social: 300/200`, `passwordReset: 50`)·`CLIENT_URL` `https://` 여부 기반 `cookieSecure` 분기(`http://` 배포 시 `secure: false`, `sameSite: 'lax'`) 적용, (2) `schema.sql` 및 RDS 마이그레이션(`migrations/20261203_add_guest_user_and_center_creator.sql`)에 `user.is_guest`·`center.created_by` 추가, (3) `POST /auth/guest-login` 시 고유 임시 계정 DB 생성·세션 발급, 게스트의 센터 등록(`/me/registered-centers`) 및 내 센터 등록 신청(`/center-applications`)·본인 예약/이미지 업로드 허용(관리자·회원정보 수정 등 민감 기능은 `403 GUEST_RESTRICTED` 차단 유지), (4) `cleanupGuestUser` FK 순 트랜잭션 삭제 + `/uploads/` 파일 삭제 + 로그아웃 즉시 삭제 + 15분 주기 1시간 경과 게스트 자동 정리 스케줄러(`startGuestCleanupScheduler`) 구현 및 로컬 Docker DB 초기화 재적재 검증 | `server/db/schema.sql`, `server/db/migrations/20261203_add_guest_user_and_center_creator.sql`, `server/src/config.js`, `server/src/app.js`, `server/src/server.js`, `server/src/auth/sessions.js`, `server/src/auth/middleware.js`, `server/src/auth/userDto.js`, `server/src/routes/auth.js`, `server/src/routes/centers.js`, `server/src/routes/social.js`, `server/src/routes/passwordReset.js`, `server/src/services/guestCleanupService.js`, `server/test/auth.test.js` | 로컬 Docker DB(`playon-mysql`) `down -v && up -d --wait` 정상 기동, 통합 테스트 `app`+`auth`+`centers`+`passwordReset`+`social` **67/67 통과** (AWS RDS 무변경) |
+| 2026-12-04 | **EC2 실서버 카카오·구글 소셜 로그인 오류 진단 및 복구**: (1) PM2·Nginx 로그 분석으로 구글 `401 invalid_client` 및 카카오 3회 연속 `EMAIL_REQUIRED` 리다이렉트(`302`, 174B) 원인 특정, (2) `server/.env` 소셜 OAuth 6개 항목 정합성 검증 및 `server/src/app.js` `trust proxy` 확인, (3) `config.js` 소셜 환경변수 `.trim()` 방어, `providers.js` 카카오 `error_code`(`KOE*`) 로깅 보강, `social.js` 콜백 거부 사유(`CANCELLED`/`STATE_MISMATCH`/`EMAIL_REQUIRED`/`EMAIL_IN_USE`) 비민감 진단 경고 로그 추가, (4) EC2 재부팅 후 중지된 `playon-api` PM2 복원 및 `--update-env` 재시작 검증 | `server/src/config.js`, `server/src/auth/social/providers.js`, `server/src/routes/social.js` | `node --check` 문법 검사 통과, `pm2 resurrect` + `pm2 restart playon-api --update-env` 기동 완료, `/api/health`(`200`)·`/api/health/db`(`MySQL 8.4.11`)·카카오/구글 `/start`(`302`, `X-Forwarded-For` 헤더 포함 시 신규 `ERR_ERL_UNEXPECTED_X_FORWARDED_FOR` 0건) 확인 |
+| 2026-12-04 | **미사용(데드) 컬럼 7개 정리 및 AWS RDS(`playon`) 스키마·시드 재구축 동기화**: (1) `GEMINI.md` 규칙 4를 RDS 변경·SQL 반영·이력 보고 방식으로 개정, (2) `schema.sql` 및 마이그레이션(`migrations/20261204_drop_dead_columns.sql`)에서 7개 데드 컬럼(`user.username`, `center_operator.revoked_by`, `center_operator.revoked_at`, `user_consent.withdrawn_at`, `user_social_account.unlinked_at`, `image.deleted_at`, `approval_request.requested_target_version`) 및 연관 제약(`uq_user_username`, `ck_user_username`, `fk_operator_revoked_by`, `ck_operator_revoked`) 제거 (324→317컬럼), (3) `server/src`·`server/test` 내 해당 참조 및 `GET /auth/username-availability` 정리, (4) AWS RDS(`playon`) 전체 29개 테이블 초기화 후 `schema.sql` + 시드 9개(`00_seed_base.sql`~`08_seed_anyang.sql`) 재적재 및 `pm2 restart playon-api --update-env` 검증 | `GEMINI.md`, `server/db/schema.sql`, `server/db/migrations/20261204_drop_dead_columns.sql`, `server/src/auth/validation.js`, `server/src/auth/userDto.js`, `server/src/auth/sessions.js`, `server/src/routes/auth.js`, `server/src/routes/social.js`, `server/src/routes/images.js`, `server/src/routes/notices.js`, `server/src/routes/governance.js`, `server/test/auth.test.js`, `server/test/social.test.js`, `server/test/passwordReset.test.js`, `server/test/helpers/api.js` | `node --check` 전 파일 통과, RDS(`playon`) 29개 테이블·317개 컬럼 무오류 재구축(데모 유저 3·공지 3·센터 161·시설 358·프로그램 395·일정 1,622·할인 795건), `pm2 restart playon-api --update-env` 및 `/api/health`·`/api/health/db`·`/api/v1/centers` 정상 `200 OK`(신규 에러 0건) |

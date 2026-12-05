@@ -136,7 +136,6 @@ describe('소셜 로그인 (가짜 카카오·구글 + MySQL)', { skip }, () => 
     const { user } = await (await request(cookies, 'GET', '/auth/me')).json();
     assert.equal(user.email, 'kakao.new@example.com');
     assert.equal(user.displayName, '카카오신규');
-    assert.equal(user.username, null);
     assert.equal(user.role, 'USER');
 
     const [[row]] = await db.query('SELECT password_hash, email_verified_at FROM `user` WHERE id = ?', [user.id]);
@@ -164,7 +163,7 @@ describe('소셜 로그인 (가짜 카카오·구글 + MySQL)', { skip }, () => 
   });
 
   test('이메일 중복: 일반 가입 이메일이면 막고 method=password 안내', async () => {
-    const signup = await request(jar(), 'POST', '/auth/signup', { name: '일반', username: 'plain01', email: 'plain@example.com', password: 'password123', phone: '010-1234-5678', birthDate: '2000-01-01', terms: true, privacy: true });
+    const signup = await request(jar(), 'POST', '/auth/signup', { name: '일반', email: 'plain@example.com', password: 'password123', phone: '010-1234-5678', birthDate: '2000-01-01', terms: true, privacy: true });
     assert.equal(signup.status, 201);
     profiles.set('k-plain', kakaoProfile(2002, 'PLAIN@example.com'));
     const { location } = await socialLogin('kakao', 'k-plain');

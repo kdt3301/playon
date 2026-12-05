@@ -46,7 +46,7 @@ export async function startServer(db, extra = {}) {
   async function loginAs(role = 'USER', name = '테스트') {
     seq += 1;
     const tag = `${role.toLowerCase().replace('_', '')}${seq}${Date.now() % 100000}`;
-    const input = { name, username: `u${tag}`.slice(0, 20), email: `${tag}@example.invalid`, password: 'password123', phone: '010-1234-5678', birthDate: '2000-01-01', terms: true, privacy: true };
+    const input = { name, email: `${tag}@example.invalid`, password: 'password123', phone: '010-1234-5678', birthDate: '2000-01-01', terms: true, privacy: true };
     const signup = await call('POST', '/auth/signup', { body: input });
     assert.equal(signup.status, 201, JSON.stringify(signup.body));
     if (role !== 'USER') await db.query('UPDATE `user` SET role = ? WHERE id = ?', [role, signup.body.user.id]);

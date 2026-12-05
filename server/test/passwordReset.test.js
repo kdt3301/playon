@@ -41,7 +41,7 @@ let seq = 0;
 async function member() {
   seq += 1;
   const email = `reset${seq}@example.invalid`;
-  const res = await call('POST', '/auth/signup', { body: { name: '재설정회원', username: `reset${seq}x`, email, password: 'oldpassword1', phone: '010-1234-5678', birthDate: '2000-01-01', terms: true, privacy: true } });
+  const res = await call('POST', '/auth/signup', { body: { name: '재설정회원', email, password: 'oldpassword1', phone: '010-1234-5678', birthDate: '2000-01-01', terms: true, privacy: true } });
   assert.equal(res.status, 201);
   const login = await call('POST', '/auth/login', { body: { email, password: 'oldpassword1' } });
   return { email, id: res.body.user?.id ?? login.body.user.id, cookie: sessionCookie(login.setCookie) };

@@ -116,12 +116,11 @@ export function governanceRouter({ db }) {
 
     const id = randomUUID();
     await withTransaction(db, async connection => {
-      let centerId, version, basePublic = null;
+      let centerId, basePublic = null;
       if (kind === 'CENTER') {
-        const [[center]] = await connection.query('SELECT id, version FROM center WHERE id = ? AND deleted_at IS NULL FOR UPDATE', [targetId]);
+        const [[center]] = await connection.query('SELECT id FROM center WHERE id = ? AND deleted_at IS NULL FOR UPDATE', [targetId]);
         if (!center) throw errors.notFound('요청할 대상을 찾을 수 없습니다.');
         centerId = center.id;
-        version = center.version;
       } else {
         const [[target]] = await connection.query(`SELECT * FROM ${TABLE[kind]} WHERE id = ? AND deleted_at IS NULL FOR UPDATE`, [targetId]);
         if (!target) throw errors.notFound('요청할 대상을 찾을 수 없습니다.');
@@ -129,15 +128,14 @@ export function governanceRouter({ db }) {
         basePublic = target.visibility === 'PUBLIC';
         if (basePublic === desired) throw new HttpError(409, 'NO_CHANGE', desired ? '이미 공개된 대상입니다.' : '이미 비공개인 대상입니다.');
         centerId = target.center_id;
-        version = target.version;
       }
       if (!(await operatedCenter(connection, req.user.id, centerId))) throw errors.forbidden('본인이 운영하는 승인된 센터의 대상만 요청할 수 있습니다.');
       const [[pending]] = await connection.query("SELECT COUNT(*) AS n FROM approval_request WHERE kind = ? AND target_id = ? AND status IN ('PENDING', 'HELD')", [kind, targetId]);
       if (pending.n) throw new HttpError(409, 'REQUEST_PENDING', '같은 대상의 승인 요청이 이미 대기 중입니다.');
       await connection.query(
-        `INSERT INTO approval_request (id, kind, target_id, center_id, requester_id, requested_target_version, base_public, desired_public, reason)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-        [id, kind, targetId, centerId, req.user.id, version, basePublic, kind === 'CENTER' ? null : desired, checked.value],
+        `INSERT INTO approval_request (id, kind, target_id, center_id, requester_id, base_public, desired_public, reason)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+        [id, kind, targetId, centerId, req.user.id, basePublic, kind === 'CENTER' ? null : desired, checked.value],
       );
     }).catch(error => {
       // 동시에 두 번 요청해도 UNIQUE(uq_approval_one_active)가 대기 요청을 1건으로 지켜 줌
@@ -296,7 +294,6 @@ export function governanceRouter({ db }) {
   const maskEmail = email => (email ? email.replace(/^(.).*(@.*)$/, '$1***$2') : '');
   const toMemberDto = row => ({
     id: row.id,
-    username: row.username,
     displayName: row.display_name,
     maskedEmail: maskEmail(row.email),
     role: row.role,
@@ -313,7 +310,7 @@ export function governanceRouter({ db }) {
     const where = ['1 = 1'];
     const params = [];
     const search = typeof req.query.search === 'string' ? req.query.search.trim() : '';
-    if (search) { where.push('(u.display_name LIKE ? OR u.username LIKE ? OR u.email LIKE ?)'); params.push(likeTerm(search), likeTerm(search), likeTerm(search)); }
+    if (search) { where.push('(u.display_name LIKE ? OR u.email LIKE ?)'); params.push(likeTerm(search), likeTerm(search)); }
     if (['USER', 'CENTER_OPERATOR', 'ADMIN'].includes(req.query.role)) { where.push('u.role = ?'); params.push(req.query.role); }
     if (['ACTIVE', 'RESTRICTED', 'WITHDRAWN'].includes(req.query.status)) { where.push('u.account_status = ?'); params.push(req.query.status); }
     const whereSql = where.join(' AND ');

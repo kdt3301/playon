@@ -28,7 +28,6 @@ SET NAMES utf8mb4;
 
 CREATE TABLE `user` (
   id                VARCHAR(128) NOT NULL COMMENT '회원 고유 ID (UUID 또는 고정 데모 ID)',
-  username          VARCHAR(20)  NULL COMMENT '선택 로그인 아이디 (일반 가입·소셜 계정 모두 NULL 허용, 대소문자 무시 UNIQUE)',
   display_name      VARCHAR(50)  NOT NULL COMMENT '회원 닉네임(이름)',
   email             VARCHAR(254) NOT NULL COMMENT '로그인 이메일 (저장 전 trim + 소문자 정규화)',
   email_verified_at DATETIME(3)  NULL COMMENT '이메일 인증 완료 시각 (일반 가입 인증 및 소셜 로그인 시 기록)',
@@ -47,12 +46,10 @@ CREATE TABLE `user` (
   deleted_at        DATETIME(3)  NULL COMMENT '회원 탈퇴(소프트 삭제) 일시',
   version           INT UNSIGNED NOT NULL DEFAULT 1 COMMENT '낙관적 잠금 버전',
   PRIMARY KEY (id),
-  UNIQUE KEY uq_user_username (username),
   UNIQUE KEY uq_user_email (email),
   KEY ix_user_role_status (role, account_status),
   KEY ix_user_guest_joined (is_guest, joined_at),
   CONSTRAINT fk_user_restricted_by FOREIGN KEY (restricted_by) REFERENCES `user`(id),
-  CONSTRAINT ck_user_username CHECK (username IS NULL OR REGEXP_LIKE(username, '^[A-Za-z][A-Za-z0-9_]{3,19}$')),
   CONSTRAINT ck_user_birth CHECK (birth_date IS NULL OR birth_date >= '1900-01-01'),
   CONSTRAINT ck_user_restricted CHECK (account_status <> 'RESTRICTED' OR restricted_at IS NOT NULL),
   CONSTRAINT ck_user_withdrawn CHECK ((account_status = 'WITHDRAWN') = (deleted_at IS NOT NULL))
@@ -65,7 +62,6 @@ CREATE TABLE user_consent (
   consent_type    ENUM('TERMS','PRIVACY','MARKETING','LOCATION') NOT NULL COMMENT '동의 항목 (이용약관 / 개인정보 / 마케팅 / 위치정보)',
   consent_version VARCHAR(50)  NOT NULL COMMENT '약관 문서 버전 (예: 2026-11-01)',
   agreed_at       DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3) COMMENT '동의 일시',
-  withdrawn_at    DATETIME(3)  NULL COMMENT '동의 철회 일시',
   PRIMARY KEY (id),
   UNIQUE KEY uq_user_consent (user_id, consent_type, consent_version),
   CONSTRAINT fk_consent_user FOREIGN KEY (user_id) REFERENCES `user`(id)
@@ -79,7 +75,6 @@ CREATE TABLE user_social_account (
   provider_user_id VARCHAR(255) NOT NULL COMMENT '공급자 고유 사용자 식별자(sub)',
   provider_email   VARCHAR(254) NULL COMMENT '공급자 제공 이메일 (참고용)',
   linked_at        DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3) COMMENT '연동 일시',
-  unlinked_at      DATETIME(3)  NULL COMMENT '연동 해제 일시',
   PRIMARY KEY (id),
   UNIQUE KEY uq_social_provider_user (provider, provider_user_id),
   KEY ix_social_user (user_id),
@@ -133,7 +128,6 @@ CREATE TABLE image (
   uploaded_by   VARCHAR(128)    NOT NULL COMMENT '업로드 회원 ID',
   alt_text      VARCHAR(500)    NULL COMMENT '웹 접근성 대체 텍스트',
   created_at    DATETIME(3)     NOT NULL DEFAULT CURRENT_TIMESTAMP(3) COMMENT '업로드 일시',
-  deleted_at    DATETIME(3)     NULL COMMENT '소프트 삭제 일시',
   PRIMARY KEY (id),
   UNIQUE KEY uq_image_storage_key (storage_key),
   KEY ix_image_uploaded_by (uploaded_by),
@@ -215,17 +209,13 @@ CREATE TABLE center_operator (
   membership_status ENUM('ACTIVE','REVOKED') NOT NULL DEFAULT 'ACTIVE' COMMENT '운영 권한 상태 (활성 / 회수)',
   granted_by        VARCHAR(128) NOT NULL COMMENT '권한 부여 관리자 ID',
   granted_at        DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3) COMMENT '권한 부여 일시',
-  revoked_by        VARCHAR(128) NULL COMMENT '권한 회수 관리자 ID',
-  revoked_at        DATETIME(3)  NULL COMMENT '권한 회수 일시',
   version           INT UNSIGNED NOT NULL DEFAULT 1 COMMENT '낙관적 잠금 버전',
   PRIMARY KEY (id),
   UNIQUE KEY uq_center_operator_user_center (user_id, center_id),
   KEY ix_center_operator_center_status (center_id, membership_status),
   CONSTRAINT fk_operator_user FOREIGN KEY (user_id) REFERENCES `user`(id),
   CONSTRAINT fk_operator_center FOREIGN KEY (center_id) REFERENCES center(id),
-  CONSTRAINT fk_operator_granted_by FOREIGN KEY (granted_by) REFERENCES `user`(id),
-  CONSTRAINT fk_operator_revoked_by FOREIGN KEY (revoked_by) REFERENCES `user`(id),
-  CONSTRAINT ck_operator_revoked CHECK ((membership_status = 'REVOKED') = (revoked_at IS NOT NULL))
+  CONSTRAINT fk_operator_granted_by FOREIGN KEY (granted_by) REFERENCES `user`(id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
   COMMENT='센터-운영자 소유 및 관리 권한 매핑';
 
@@ -581,7 +571,6 @@ CREATE TABLE approval_request (
   center_id                VARCHAR(128)    NOT NULL COMMENT '관련 센터 ID',
   requester_id             VARCHAR(128)    NOT NULL COMMENT '요청 운영자 ID',
   reviewer_id              VARCHAR(128)    NULL COMMENT '심사 관리자 ID',
-  requested_target_version INT UNSIGNED    NOT NULL COMMENT '요청 시점 대상 엔티티 버전',
   base_public              BOOLEAN         NULL COMMENT '요청 시점 공개 여부',
   desired_public           BOOLEAN         NULL COMMENT '희망 공개 여부 (CENTER 삭제 요청은 NULL)',
   reason                   TEXT            NOT NULL COMMENT '요청 사유',
